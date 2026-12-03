@@ -6,7 +6,9 @@ import path from 'node:path';
 import { fetchBytes, sha256Hex } from './http.mjs';
 
 export const SCREENSHOT_EXT = /\.(png|jpe?g|webp|avif)$/i;
-const MEDIA_BASE = 'https://media.githubusercontent.com/media/OmniaBus/website/main/public/screenshots';
+// The commit being built (Cloudflare Pages / GitHub Actions), so previews get their own images.
+const REF = process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || 'main';
+const MEDIA_BASE = `https://media.githubusercontent.com/media/OmniaBus/website/${REF}/public/screenshots`;
 
 export function parseLfsPointer(buf) {
   if (buf.length > 1024) return null;

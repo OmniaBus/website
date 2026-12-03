@@ -1,6 +1,6 @@
 // Map/CDN status: the phase-1 world head and release index on cdn.omniabus.org
 // (ADR 0016 draft, OmniaBus/omniabus PR #11; grid from ADR 0012 draft, PR #8).
-import { fetchBytes, fetchJson, sha256Hex } from './http.mjs';
+import { FetchError, fetchBytes, fetchJson, sha256Hex } from './http.mjs';
 
 export const CDN_BASE = 'https://cdn.omniabus.org';
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -59,6 +59,6 @@ export async function fetchWorld({ base = CDN_BASE, majors = ['1'] } = {}) {
     if (sha256Hex(body) !== head.releaseIndexSha256) throw new Error(`${url}: sha256 mismatch`);
     channels.push({ ...head, ...parseReleaseIndex(JSON.parse(body.toString('utf8'))) });
   }
-  if (!channels.length) throw new Error('no world head published');
+  if (!channels.length) throw new FetchError('no world head published', { status: 404 });
   return { base, channels };
 }

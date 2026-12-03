@@ -1,8 +1,11 @@
 // Docs section: Markdown from docs/ of the omniabus repo, rendered to HTML at build time.
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { Marked } from 'marked';
+
+const execFileAsync = promisify(execFile);
 
 export const DOCS_REPO = 'OmniaBus/omniabus';
 export const DOCS_BRANCH = 'main';
@@ -11,16 +14,19 @@ const REPO_URL = `https://github.com/${DOCS_REPO}`;
 /** Sparse, shallow clone of docs/ only. Throws on failure (caller falls back). */
 export async function cloneDocs(targetDir, { timeoutMs = 120000 } = {}) {
   const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1' };
-  const run = (args, cwd) => {
-    const r = spawnSync('git', args, { cwd, env, timeout: timeoutMs, encoding: 'utf8' });
-    if (r.error) throw new Error(`git ${args[0]}: ${r.error.message}`);
-    if (r.status !== 0) throw new Error(`git ${args[0]} failed: ${(r.stderr || '').trim()}`);
-    return r.stdout;
+  // Asynchronous on purpose: the other sources fetch in parallel and must keep running.
+  const run = async (args, cwd) => {
+    try {
+      const { stdout } = await execFileAsync('git', args, { cwd, env, timeout: timeoutMs, encoding: 'utf8' });
+      return stdout;
+    } catch (err) {
+      throw new Error(`git ${args[0]} failed: ${(err.stderr || err.message || '').trim()}`);
+    }
   };
   await rm(targetDir, { recursive: true, force: true });
-  run(['clone', '--depth', '1', '--filter=blob:none', '--sparse', '--branch', DOCS_BRANCH, `${REPO_URL}.git`, targetDir]);
-  run(['sparse-checkout', 'set', 'docs'], targetDir);
-  return run(['rev-parse', 'HEAD'], targetDir).trim();
+  await run(['clone', '--depth', '1', '--filter=blob:none', '--sparse', '--branch', DOCS_BRANCH, `${REPO_URL}.git`, targetDir]);
+  await run(['sparse-checkout', 'set', 'docs'], targetDir);
+  return (await run(['rev-parse', 'HEAD'], targetDir)).trim();
 }
 
 async function listMarkdown(dir, base = dir) {
@@ -40,14 +46,23 @@ export function slugFor(relPath) {
   return noExt;
 }
 
+/** Anchor id like GitHub's (github-slugger): lowercase, punctuation removed, every space a dash. */
 export function headingId(text) {
   return text
     .toLowerCase()
-    .replace(/<[^>]*>/g, '')
-    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
-    .trim()
-    .replace(/\s+/g, '-');
+    .replace(/[^\p{L}\p{N}\p{M} _-]/gu, '')
+    .replace(/ /g, '-');
 }
+
+/** Plain text of inline Markdown tokens (for titles and anchor ids). */
+export function plainText(tokens) {
+  return (tokens ?? [])
+    .map((t) => (t.tokens ? plainText(t.tokens) : t.type === 'image' ? t.text : (t.text ?? '')))
+    .join('');
+}
+
+/** Ids the page layout already uses; a heading must not take them. */
+const RESERVED_IDS = ['main', 'theme-toggle'];
 
 export function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -75,7 +90,9 @@ export function rewriteHref(href, fromRel, docSlugs, { image = false } = {}) {
     if (docSlugs.has(targetSlug)) {
       const fromPage = `/${slugFor(fromRel)}`;
       const rel = path.posix.relative(fromPage, `/${targetSlug}`);
-      return `${rel === '' ? '.' : rel}/${anchor}`;
+      // Always starts with "." so a crafted file name can never read as a URL scheme.
+      const relUrl = rel === '' ? '.' : rel.startsWith('.') ? rel : `./${rel}`;
+      return `${encodeURI(relUrl)}/${anchor}`;
     }
   }
   const kind = target.endsWith('/') || !path.posix.extname(target) ? 'tree' : 'blob';
@@ -84,7 +101,7 @@ export function rewriteHref(href, fromRel, docSlugs, { image = false } = {}) {
 
 /** Render one Markdown document. Raw HTML in the source is escaped, never passed through. */
 export function renderDoc(markdown, relPath, docSlugs) {
-  const usedIds = new Map();
+  const usedIds = new Map(RESERVED_IDS.map((id) => [id, 1]));
   let title = null;
   const marked = new Marked({ gfm: true });
   marked.use({
@@ -92,13 +109,14 @@ export function renderDoc(markdown, relPath, docSlugs) {
       html({ text }) {
         return escapeHtml(text);
       },
-      heading({ tokens, depth, text }) {
+      heading({ tokens, depth }) {
         const inner = this.parser.parseInline(tokens);
+        const plain = plainText(tokens).trim();
         if (depth === 1 && title === null) {
-          title = text.replace(/[*_`]/g, '');
+          title = plain;
           return '';
         }
-        let id = headingId(text) || 'section';
+        let id = headingId(plain) || 'section';
         const n = usedIds.get(id) ?? 0;
         usedIds.set(id, n + 1);
         if (n) id = `${id}-${n}`;

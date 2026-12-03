@@ -33,7 +33,10 @@ npm run check-links:external
 
 Every source has a timeout and a size limit and **never fails the build**: on error it falls
 back to the last good copy in `.cache/data/` (the page shows "cached data from …") or to an
-empty state (the page shows a friendly fallback).
+empty state (the page shows a friendly fallback; "not published yet" for HTTP 404, "could not be
+loaded" for other errors). The sources are fetched in parallel. `.cache/` survives between runs
+in GitHub Actions (actions/cache) and locally, but **not** between Cloudflare Pages builds — set
+`GITHUB_TOKEN` there (see the setup guide).
 
 | Source | Where | Page |
 |--------|-------|------|
@@ -43,7 +46,7 @@ empty state (the page shows a friendly fallback).
 | Map/CDN | `https://cdn.omniabus.org/latest/world-<major>.json` → release index (sha256-verified), ADR 0016/0012 (drafts, PRs #11/#8) | `/map/` |
 | Screenshots | `public/screenshots/` | home |
 
-Environment overrides: `OMNIA_OFFLINE=1`, `GITHUB_TOKEN`, `OMNIA_MOD_INDEX_URL`,
+Environment overrides: `OMNIA_OFFLINE=1` (or `--offline`), `GITHUB_TOKEN`, `OMNIA_MOD_INDEX_URL`,
 `OMNIA_CDN_BASE`, `OMNIA_WORLD_MAJORS` (default `1`).
 
 The roadmap is maintained by hand in `src/views/Roadmap.astro`.
@@ -59,7 +62,7 @@ downloads the real files from GitHub and verifies their sha256.
 ## Deployment
 
 Cloudflare Pages builds `main` directly: build command `npm run build`, output directory `dist`,
-`NODE_VERSION=22`. Security headers are in `public/_headers`. A daily rebuild is triggered by
+`NODE_VERSION=22.23.5`. Security headers are in `public/_headers`. A daily rebuild is triggered by
 `.github/workflows/scheduled-rebuild.yml` through the deploy hook in the secret
 `CF_PAGES_DEPLOY_HOOK` (optional; skipped when unset).
 

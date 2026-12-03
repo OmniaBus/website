@@ -22,7 +22,24 @@ export function compareVersions(a, b) {
   if (x.pre === y.pre) return 0;
   if (x.pre === null) return 1;
   if (y.pre === null) return -1;
-  return x.pre < y.pre ? -1 : 1;
+  // SemVer: dot-separated identifiers, numeric ones compared as numbers and lower than text.
+  const xs = x.pre.split('.');
+  const ys = y.pre.split('.');
+  for (let i = 0; i < Math.max(xs.length, ys.length); i++) {
+    if (xs[i] === undefined) return -1;
+    if (ys[i] === undefined) return 1;
+    const xn = /^\d+$/.test(xs[i]);
+    const yn = /^\d+$/.test(ys[i]);
+    if (xn && yn) {
+      const d = Number(xs[i]) - Number(ys[i]);
+      if (d) return d;
+    } else if (xn !== yn) {
+      return xn ? -1 : 1;
+    } else if (xs[i] !== ys[i]) {
+      return xs[i] < ys[i] ? -1 : 1;
+    }
+  }
+  return 0;
 }
 
 /** Validate the index shape and reduce it to one display row per package (newest usable version). */

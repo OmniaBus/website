@@ -31,6 +31,11 @@ export async function fetchBytes(url, { timeoutMs = 15000, maxBytes = 5 * 1024 *
   } catch (err) {
     throw new FetchError(`${url}: ${err.name === 'TimeoutError' ? `timeout after ${timeoutMs} ms` : err.message}`);
   }
+  // redirect: 'follow' would also follow https -> http; refuse such a downgrade.
+  if (res.url && !res.url.startsWith('https://')) {
+    await res.body?.cancel();
+    throw new FetchError(`${url}: redirected to non-https ${res.url}`);
+  }
   if (res.status === 304) return { status: 304, headers: res.headers, body: Buffer.alloc(0) };
   if (!res.ok) {
     const remaining = res.headers.get('x-ratelimit-remaining');

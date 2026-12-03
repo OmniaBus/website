@@ -6,6 +6,8 @@ import path from 'node:path';
 export type SourceStatus = 'ok' | 'stale' | 'unavailable';
 export interface Source<T> {
   status: SourceStatus;
+  /** Why an unavailable source is empty. */
+  reason?: 'not-published' | 'offline' | 'error';
   fetchedAt: string | null;
   data: T | null;
 }

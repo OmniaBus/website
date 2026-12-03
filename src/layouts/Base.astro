@@ -9,12 +9,14 @@ interface Props {
   lang: Lang;
   title?: string;
   description?: string;
+  /** Error pages: no canonical/hreflang, language switch to the other home page. */
+  isErrorPage?: boolean;
 }
 
-const { lang, title, description } = Astro.props;
+const { lang, title, description, isErrorPage = false } = Astro.props;
 const t = ui[lang];
 const other: Lang = lang === 'de' ? 'en' : 'de';
-const path = stripLang(Astro.url.pathname);
+const path = isErrorPage ? '/' : stripLang(Astro.url.pathname);
 const fullTitle = title ? `${title} – OmniaBus` : 'OmniaBus';
 const site = Astro.site ?? new URL('https://omniabus.org');
 const nav = [
@@ -26,7 +28,7 @@ const nav = [
   ['/map/', t.nav.map],
   ['/licenses/', t.nav.licenses],
 ] as const;
-const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+const isCurrent = (href: string) => !isErrorPage && (href === '/' ? path === '/' : path.startsWith(href));
 const builtAt = build().data?.builtAt;
 ---
 
@@ -38,10 +40,17 @@ const builtAt = build().data?.builtAt;
     <title>{fullTitle}</title>
     <meta name="description" content={description ?? t.siteDescription} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="canonical" href={new URL(localePath(lang, path), site).href} />
-    <link rel="alternate" hreflang="de" href={new URL(localePath('de', path), site).href} />
-    <link rel="alternate" hreflang="en" href={new URL(localePath('en', path), site).href} />
-    <link rel="alternate" hreflang="x-default" href={new URL(localePath('de', path), site).href} />
+    {
+      !isErrorPage && (
+        <>
+          <link rel="canonical" href={new URL(localePath(lang, path), site).href} />
+          <link rel="alternate" hreflang="de" href={new URL(localePath('de', path), site).href} />
+          <link rel="alternate" hreflang="en" href={new URL(localePath('en', path), site).href} />
+          <link rel="alternate" hreflang="x-default" href={new URL(localePath('de', path), site).href} />
+        </>
+      )
+    }
+    {isErrorPage && <meta name="robots" content="noindex" />}
     <meta name="color-scheme" content="light dark" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description ?? t.siteDescription} />

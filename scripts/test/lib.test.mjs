@@ -3,13 +3,13 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { mergeChangelog, toChangelogEntries } from '../lib/changelog.mjs';
+import { fetchChangelog, mergeChangelog, toChangelogEntries } from '../lib/changelog.mjs';
 import { renderDoc, rewriteHref, slugFor } from '../lib/docs.mjs';
-import { fetchBytes } from '../lib/http.mjs';
+import { fetchBytes, githubJson, sha256Hex } from '../lib/http.mjs';
 import { compareVersions, parseModIndex } from '../lib/mods.mjs';
 import { captionFromFile, collectScreenshots, parseLfsPointer } from '../lib/screenshots.mjs';
 import { runSource } from '../lib/source.mjs';
-import { parseHead, parseReleaseIndex, tileBounds } from '../lib/world.mjs';
+import { fetchWorld, parseHead, parseReleaseIndex, tileBounds } from '../lib/world.mjs';
 
 const sha = 'a'.repeat(64);
 
@@ -42,7 +42,7 @@ test('doc links are rewritten to site pages or GitHub, unsafe schemes dropped', 
   assert.equal(rewriteHref('../formats/tile-v0.md', from, slugs), '../../formats/tile-v0/');
   assert.equal(rewriteHref('README.md', from, slugs), '../');
   assert.equal(rewriteHref('0001-x.md#a', from, slugs), './#a');
-  assert.equal(rewriteHref('0001-x.md', 'decisions/README.md', slugs), '0001-x/');
+  assert.equal(rewriteHref('0001-x.md', 'decisions/README.md', slugs), './0001-x/');
   assert.equal(rewriteHref('../../tools/run_tests.sh', from, slugs), 'https://github.com/OmniaBus/omniabus/blob/main/tools/run_tests.sh');
   assert.equal(rewriteHref('../../game/', from, slugs), 'https://github.com/OmniaBus/omniabus/tree/main/game');
   assert.equal(rewriteHref('../../../etc/passwd', from, slugs), '');
@@ -88,6 +88,9 @@ test('renderDoc extracts title/status, escapes raw HTML, adds unique heading ids
 test('version ordering', () => {
   assert.ok(compareVersions('1.10.0', '1.9.3') > 0);
   assert.ok(compareVersions('1.0.0-rc.1', '1.0.0') < 0);
+  assert.ok(compareVersions('1.0.0-rc.10', '1.0.0-rc.2') > 0, 'numeric identifiers compare as numbers');
+  assert.ok(compareVersions('1.0.0-1', '1.0.0-alpha') < 0, 'numeric identifiers sort before text');
+  assert.ok(compareVersions('1.0.0-alpha', '1.0.0-alpha.1') < 0, 'fewer identifiers sort first');
   assert.equal(compareVersions('2.0.0', '2.0.0'), 0);
 });
 
@@ -192,7 +195,7 @@ test('runSource falls back to the last good copy, then to unavailable', async ()
     throw new Error('network down');
   };
   assert.equal(await runSource('x', fail, { dataDir }), 'unavailable');
-  assert.deepEqual(await read(), { status: 'unavailable', fetchedAt: null, data: null });
+  assert.deepEqual(await read(), { status: 'unavailable', reason: 'error', fetchedAt: null, data: null });
   assert.equal(await runSource('x', async () => [1], { dataDir }), 'ok');
   const ok = await read();
   assert.equal(ok.status, 'ok');
@@ -206,4 +209,110 @@ test('runSource falls back to the last good copy, then to unavailable', async ()
     'stale',
   );
   assert.equal(called, false, 'offline mode does not fetch');
+});
+
+/** Replace global fetch for one test: routes maps URL -> Response factory (or function of url). */
+function stubFetch(t, handler) {
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url, init });
+    return handler(url, init);
+  };
+  t.after(() => {
+    globalThis.fetch = realFetch;
+  });
+  return calls;
+}
+const json = (value, status = 200, headers = {}) =>
+  new Response(JSON.stringify(value), { status, headers: { 'content-type': 'application/json', ...headers } });
+
+test('doc titles and anchors follow GitHub', () => {
+  const r = renderDoc('# Tile `format_version` [v0](x.md)\n\n## Main\n\n## A  B: c_d', 'a.md', new Set());
+  assert.equal(r.title, 'Tile format_version v0');
+  assert.ok(r.html.includes('id="main-1"'), 'reserved layout id is not reused');
+  assert.ok(r.html.includes('id="a--b-c_d"'), 'every space becomes a dash, underscores stay');
+  const slugs = new Set(['decisions/javascript:alert(1)']);
+  const href = rewriteHref('./javascript:alert(1).md', 'decisions/README.md', slugs);
+  assert.ok(href.startsWith('./'), `relative page links never look like a scheme: ${href}`);
+});
+
+test('fetchBytes refuses a redirect to http', async (t) => {
+  stubFetch(t, () => {
+    const res = new Response('x');
+    Object.defineProperty(res, 'url', { value: 'http://downgraded.example/' });
+    return res;
+  });
+  await assert.rejects(fetchBytes('https://h/'), /non-https/);
+});
+
+test('githubJson revalidates with the ETag and reuses the cached body on 304', async (t) => {
+  const cacheDir = await mkdtemp(path.join(tmpdir(), 'gh-'));
+  let first = true;
+  const calls = stubFetch(t, () => {
+    if (first) {
+      first = false;
+      return json([{ n: 1 }], 200, { etag: '"abc"' });
+    }
+    return new Response(null, { status: 304 });
+  });
+  assert.deepEqual(await githubJson('https://api.github.com/x', { cacheDir }), [{ n: 1 }]);
+  assert.deepEqual(await githubJson('https://api.github.com/x', { cacheDir }), [{ n: 1 }]);
+  assert.equal(calls[1].init.headers['If-None-Match'], '"abc"');
+});
+
+test('changelog follows pages until a short page', async (t) => {
+  const pr = (n) => ({ number: n, title: `t${n}`, html_url: `u${n}`, merged_at: `2026-12-0${(n % 9) + 1}T00:00:00Z`, user: { login: 'p', type: 'User' } });
+  const calls = stubFetch(t, (url) => {
+    const page = Number(new URL(url).searchParams.get('page'));
+    const base = (page - 1) * 100;
+    return json(Array.from({ length: page === 1 ? 100 : 3 }, (_, i) => pr(base + i + 1)));
+  });
+  const entries = await fetchChangelog({ log: () => {} });
+  assert.equal(entries.length, 2 * 103, 'two repos x (100 + 3) PRs');
+  assert.equal(calls.length, 4, 'stops after the short second page per repo');
+});
+
+test('fetchWorld: skips unpublished majors, verifies sha256, reports all-404 as 404', async (t) => {
+  const ri = Buffer.from(JSON.stringify({ regions: { '8/138/88': { sha256: sha, size: 1 } }, packs: {} }));
+  const riSha = sha256Hex(ri);
+  let tamper = false;
+  stubFetch(t, (url) => {
+    if (url.endsWith('/latest/world-1.json')) return new Response('missing', { status: 404 });
+    if (url.endsWith('/latest/world-2.json')) return json({ channel: 'world', release: 4, release_index: { sha256: riSha, size: ri.length } });
+    if (url.endsWith(`/releases/2/${riSha}.json`)) return new Response(tamper ? Buffer.concat([ri, Buffer.from(' ')]) : ri);
+    return new Response('?', { status: 500 });
+  });
+  const world = await fetchWorld({ base: 'https://cdn.test', majors: ['1', '2'] });
+  assert.deepEqual(world.channels.map((c) => [c.major, c.release, c.regions.length]), [['2', 4, 1]]);
+  tamper = true;
+  await assert.rejects(fetchWorld({ base: 'https://cdn.test', majors: ['2'] }), /sha256 mismatch/);
+  await assert.rejects(fetchWorld({ base: 'https://cdn.test', majors: ['1'] }), (err) => err.status === 404);
+});
+
+test('screenshots: LFS pointers are resolved online and verified', async (t) => {
+  const real = Buffer.from('\x89PNG real image bytes');
+  const pointer = (buf) => Buffer.from(`version https://git-lfs.github.com/spec/v1\noid sha256:${sha256Hex(buf)}\nsize ${buf.length}\n`);
+  const dir = await mkdtemp(path.join(tmpdir(), 'shots-'));
+  await writeFile(path.join(dir, '01-good.png'), pointer(real));
+  await writeFile(path.join(dir, '02-bad.png'), pointer(Buffer.from('something else')));
+  stubFetch(t, () => new Response(real));
+  const shots = await collectScreenshots(dir, { log: () => {} });
+  assert.deepEqual(shots.map((s) => s.file), ['01-good.png'], 'a mismatching object is skipped');
+  assert.deepEqual(await readFile(path.join(dir, '01-good.png')), real);
+  assert.ok(parseLfsPointer(await readFile(path.join(dir, '02-bad.png'))), 'the bad pointer stays untouched');
+});
+
+test('runSource records why a source is unavailable', async () => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'data-'));
+  const read = async (n) => JSON.parse(await readFile(path.join(dataDir, `${n}.json`), 'utf8'));
+  const failWith = (status) => async () => {
+    throw Object.assign(new Error('x'), { status });
+  };
+  await runSource('a', failWith(404), { dataDir });
+  await runSource('b', failWith(500), { dataDir });
+  await runSource('c', failWith(404), { dataDir, offline: true });
+  assert.equal((await read('a')).reason, 'not-published');
+  assert.equal((await read('b')).reason, 'error');
+  assert.equal((await read('c')).reason, 'offline');
 });

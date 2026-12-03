@@ -8,7 +8,7 @@
   "scripts": {
     "fetch-data": "node scripts/fetch-data.mjs",
     "build": "node scripts/fetch-data.mjs && astro build",
-    "build:offline": "OMNIA_OFFLINE=1 node scripts/fetch-data.mjs && astro build",
+    "build:offline": "node scripts/fetch-data.mjs --offline && astro build",
     "dev": "astro dev",
     "preview": "astro preview",
     "test": "node --test \"scripts/test/*.test.mjs\"",
