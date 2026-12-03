@@ -1,7 +1,7 @@
 # Cloudflare Pages rebuilds on every push to main. The changelog, docs, mod list and map
 # status come from other repositories and the CDN, so trigger a fresh build once a day.
-# Needs the repository secret CF_PAGES_DEPLOY_HOOK (see docs/setup-cloudflare-pages.md);
-# without it the job only prints a notice.
+# Needs the repository secret CF_PAGES_DEPLOY_HOOK (a Cloudflare Pages deploy hook URL for
+# branch main); without it the job only prints a notice.
 name: Scheduled rebuild
 
 on:
@@ -21,7 +21,7 @@ jobs:
           HOOK: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}
         run: |
           if [ -z "$HOOK" ]; then
-            echo "::notice::CF_PAGES_DEPLOY_HOOK is not set - skipping (see docs/setup-cloudflare-pages.md)."
+            echo "::notice::CF_PAGES_DEPLOY_HOOK is not set - skipping."
             exit 0
           fi
           curl --fail --silent --show-error --max-time 30 --retry 3 -X POST "$HOOK" > /dev/null

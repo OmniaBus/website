@@ -1,6 +1,7 @@
 # OmniaBus website
 
-Source of https://omniabus.org (Cloudflare Pages). Licence: content CC BY-SA 4.0 unless noted.
+Source of https://omniabus.org (Cloudflare Pages). Code GPL-3.0-or-later, content CC BY-SA 4.0
+unless noted (see [Licence](#licence)).
 
 German is the default language (`/`), English lives under `/en/`. No cookies, no tracking, no
 third-party requests from the browser.
@@ -36,7 +37,7 @@ back to the last good copy in `.cache/data/` (the page shows "cached data from â
 empty state (the page shows a friendly fallback; "not published yet" for HTTP 404, "could not be
 loaded" for other errors). The sources are fetched in parallel. `.cache/` survives between runs
 in GitHub Actions (actions/cache) and locally, but **not** between Cloudflare Pages builds â€” set
-`GITHUB_TOKEN` there (see the setup guide).
+`GITHUB_TOKEN` there as an encrypted environment variable (read-only access to public repos).
 
 | Source | Where | Page |
 |--------|-------|------|
@@ -66,10 +67,16 @@ Cloudflare Pages builds `main` directly: build command `npm run build`, output d
 `.github/workflows/scheduled-rebuild.yml` through the deploy hook in the secret
 `CF_PAGES_DEPLOY_HOOK` (optional; skipped when unset).
 
-Step-by-step setup (German): [docs/setup-cloudflare-pages.md](docs/setup-cloudflare-pages.md).
-
 ## CI
 
 `.github/workflows/ci.yml` on every PR and push to `main`: unit tests, full build, internal link
 and anchor check (blocking), external link check (informational) and a second build without
 network to prove the fallbacks.
+
+## Licence
+
+- Code (scripts, components, layouts, styles, configuration): **GPL-3.0-or-later**, see
+  [LICENSE](LICENSE).
+- Site content (texts, images in `public/`): **CC BY-SA 4.0** unless noted otherwise.
+- Third-party parts keep their own licences: Overpass / Overpass Mono fonts (SIL OFL 1.1),
+  documentation pulled from `OmniaBus/omniabus` at build time (licensed there).

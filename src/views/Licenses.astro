@@ -87,10 +87,15 @@ const gh = 'https://github.com/OmniaBus/omniabus/blob/main';
     <h2>{de ? 'Diese Website' : 'This website'}</h2>
     <ul>
       <li>
+        {de ? 'Quelltext: ' : 'Code: '}
+        <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0-or-later</a>
+        {de ? ', zu finden unter ' : ', available at '}
+        <a href="https://github.com/OmniaBus/website">OmniaBus/website</a>.
+      </li>
+      <li>
         {de ? 'Inhalte: ' : 'Content: '}
         <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
-        {de ? ', sofern nicht anders angegeben. Quelltext: ' : ' unless noted otherwise. Source: '}
-        <a href="https://github.com/OmniaBus/website">OmniaBus/website</a>.
+        {de ? ', sofern nicht anders angegeben.' : ' unless noted otherwise.'}
       </li>
       <li>
         {de ? 'Schriften: ' : 'Typefaces: '}
