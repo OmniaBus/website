@@ -62,7 +62,7 @@ export function plainText(tokens) {
 }
 
 /** Ids the page layout already uses; a heading must not take them. */
-const RESERVED_IDS = ['main', 'theme-toggle'];
+const RESERVED_IDS = ['site-main', 'theme-toggle'];
 
 export function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -79,14 +79,22 @@ export function rewriteHref(href, fromRel, docSlugs, { image = false } = {}) {
   if (href.startsWith('#')) return href;
   if (/^(https?:|mailto:)/i.test(href)) return href;
   if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) return '';
-  const [rawPath, ...rest] = href.split('#');
+  const [encodedPath, ...rest] = href.split('#');
+  let rawPath = encodedPath;
+  try {
+    rawPath = decodeURI(encodedPath); // re-encoded below; avoids %20 -> %2520
+  } catch {
+    return '';
+  }
   const anchor = rest.length ? `#${rest.join('#')}` : '';
   const fromDir = path.posix.dirname(`docs/${fromRel}`);
   const target = rawPath.startsWith('/') ? rawPath.slice(1) : path.posix.normalize(path.posix.join(fromDir, rawPath));
   if (target.startsWith('..')) return '';
   if (image) return `${REPO_URL}/blob/${DOCS_BRANCH}/${encodeURI(target)}`;
-  if (target.startsWith('docs/') && /\.md$/i.test(target)) {
-    const targetSlug = slugFor(target.slice('docs/'.length));
+  // A rendered doc, or a directory whose README is rendered (decisions/ -> decisions).
+  const docTarget = /\.md$/i.test(target) ? target : !path.posix.extname(target) ? `${target.replace(/\/$/, '')}/README.md` : null;
+  if (docTarget?.startsWith('docs/')) {
+    const targetSlug = slugFor(docTarget.slice('docs/'.length));
     if (docSlugs.has(targetSlug)) {
       const fromPage = `/${slugFor(fromRel)}`;
       const rel = path.posix.relative(fromPage, `/${targetSlug}`);
@@ -101,7 +109,7 @@ export function rewriteHref(href, fromRel, docSlugs, { image = false } = {}) {
 
 /** Render one Markdown document. Raw HTML in the source is escaped, never passed through. */
 export function renderDoc(markdown, relPath, docSlugs) {
-  const usedIds = new Map(RESERVED_IDS.map((id) => [id, 1]));
+  const usedIds = new Set(RESERVED_IDS);
   let title = null;
   const marked = new Marked({ gfm: true });
   marked.use({
@@ -116,10 +124,10 @@ export function renderDoc(markdown, relPath, docSlugs) {
           title = plain;
           return '';
         }
-        let id = headingId(plain) || 'section';
-        const n = usedIds.get(id) ?? 0;
-        usedIds.set(id, n + 1);
-        if (n) id = `${id}-${n}`;
+        const base = headingId(plain) || 'section';
+        let id = base;
+        for (let n = 1; usedIds.has(id); n++) id = `${base}-${n}`;
+        usedIds.add(id);
         return `<h${depth} id="${id}">${inner}</h${depth}>\n`;
       },
       link({ href, title: linkTitle, tokens }) {

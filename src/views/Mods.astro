@@ -12,7 +12,9 @@ const de = lang === 'de';
 const src = mods();
 const index = src.data;
 const packages = index?.packages ?? [];
-const loadError = src.status === 'unavailable' && src.reason === 'error';
+// Three empty states: index not live (404), index live but without packages, load error.
+const liveButEmpty = src.status !== 'unavailable';
+const loadError = src.status === 'unavailable' && src.reason !== 'not-published';
 const typeLabel = (type: string | null, kind: string | null) => {
   if (type === 'vehicle' && kind === 'bus') return de ? 'Bus' : 'Bus';
   if (type === 'vehicle') return de ? 'Fahrzeug' : 'Vehicle';
@@ -41,6 +43,15 @@ const typeLabel = (type: string | null, kind: string | null) => {
               {de
                 ? 'Beim Bau dieser Seite war der Mod-Index nicht lesbar. Die Seite wird regelmäßig neu gebaut; bis dahin zeigt der Mod-Browser im Spiel die aktuelle Liste.'
                 : 'The mod index could not be read when this page was built. The site is rebuilt regularly; meanwhile the in-game mod browser shows the current list.'}
+            </p>
+          </>
+        ) : liveButEmpty ? (
+          <>
+            <h2>{de ? 'Noch keine Mods veröffentlicht' : 'No mods published yet'}</h2>
+            <p>
+              {de
+                ? 'Der Mod-Index ist in Betrieb, enthält aber noch keine Pakete. Neue Pakete erscheinen hier nach dem nächsten Bau der Seite.'
+                : 'The mod index is live but does not list any packages yet. New packages appear here after the next build of this site.'}
             </p>
           </>
         ) : (

@@ -11,7 +11,8 @@ const { lang } = Astro.props;
 const de = lang === 'de';
 const src = world();
 const channels = src.data?.channels ?? [];
-const loadError = src.status === 'unavailable' && src.reason === 'error';
+// Only a 404 means "not published yet"; any other failure (or no data at all) is a load error.
+const loadError = src.status === 'unavailable' && src.reason !== 'not-published';
 const num = (n: number, digits = 2) => n.toLocaleString(de ? 'de-AT' : 'en-GB', { maximumFractionDigits: digits, minimumFractionDigits: digits });
 ---
 

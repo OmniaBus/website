@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 export const USER_AGENT = 'omniabus-website-build (+https://omniabus.org)';
+const MAX_REDIRECTS = 5;
 
 export class FetchError extends Error {
   constructor(message, { status, rateLimited = false } = {}) {
@@ -20,21 +21,21 @@ export class FetchError extends Error {
  * Throws FetchError on network errors, timeouts, non-2xx/304 answers and bodies over maxBytes.
  */
 export async function fetchBytes(url, { timeoutMs = 15000, maxBytes = 5 * 1024 * 1024, headers = {} } = {}) {
-  if (!/^https:\/\//.test(url)) throw new FetchError(`refusing non-https URL ${url}`);
+  const signal = AbortSignal.timeout(timeoutMs);
   let res;
-  try {
-    res = await fetch(url, {
-      headers: { 'User-Agent': USER_AGENT, ...headers },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-  } catch (err) {
-    throw new FetchError(`${url}: ${err.name === 'TimeoutError' ? `timeout after ${timeoutMs} ms` : err.message}`);
-  }
-  // redirect: 'follow' would also follow https -> http; refuse such a downgrade.
-  if (res.url && !res.url.startsWith('https://')) {
+  // Redirects are followed by hand so that every hop must be https (no downgrade anywhere).
+  for (let current = url, hop = 0; ; hop++) {
+    if (!/^https:\/\//.test(current)) throw new FetchError(`${url}: refusing non-https URL ${current}`);
+    try {
+      res = await fetch(current, { headers: { 'User-Agent': USER_AGENT, ...headers }, redirect: 'manual', signal });
+    } catch (err) {
+      throw new FetchError(`${url}: ${err.name === 'TimeoutError' ? `timeout after ${timeoutMs} ms` : err.message}`);
+    }
+    if (![301, 302, 303, 307, 308].includes(res.status)) break;
+    const location = res.headers.get('location');
     await res.body?.cancel();
-    throw new FetchError(`${url}: redirected to non-https ${res.url}`);
+    if (!location || hop >= MAX_REDIRECTS) throw new FetchError(`${url}: bad or too many redirects`);
+    current = new URL(location, current).href;
   }
   if (res.status === 304) return { status: 304, headers: res.headers, body: Buffer.alloc(0) };
   if (!res.ok) {

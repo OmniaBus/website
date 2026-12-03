@@ -55,9 +55,14 @@ export async function fetchWorld({ base = CDN_BASE, majors = ['1'] } = {}) {
       throw err;
     }
     const url = `${base}/releases/${major}/${head.releaseIndexSha256}.json`;
-    const { body } = await fetchBytes(url, { timeoutMs: 20000, maxBytes: 50 * 1024 * 1024 });
-    if (sha256Hex(body) !== head.releaseIndexSha256) throw new Error(`${url}: sha256 mismatch`);
-    channels.push({ ...head, ...parseReleaseIndex(JSON.parse(body.toString('utf8'))) });
+    try {
+      const { body } = await fetchBytes(url, { timeoutMs: 20000, maxBytes: 50 * 1024 * 1024 });
+      if (sha256Hex(body) !== head.releaseIndexSha256) throw new Error('sha256 mismatch');
+      channels.push({ ...head, ...parseReleaseIndex(JSON.parse(body.toString('utf8'))) });
+    } catch (err) {
+      // A published head whose release index is missing or broken is an error, not "not published".
+      throw new Error(`${url}: ${err.message}`);
+    }
   }
   if (!channels.length) throw new FetchError('no world head published', { status: 404 });
   return { base, channels };

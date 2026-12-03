@@ -35,29 +35,35 @@ export async function collectScreenshots(dir, { offline = false, log = console.l
   } catch {
     return [];
   }
-  const out = [];
-  for (const name of names) {
-    const file = path.join(dir, name);
-    const pointer = parseLfsPointer(await readFile(file));
-    if (pointer) {
-      if (offline) {
-        log(`screenshots: ${name} is an LFS pointer (offline, skipped)`);
-        continue;
-      }
-      try {
-        const { body } = await fetchBytes(`${MEDIA_BASE}/${encodeURIComponent(name)}`, {
-          timeoutMs: 30000,
-          maxBytes: pointer.size + 1,
-        });
-        if (body.length !== pointer.size || sha256Hex(body) !== pointer.oid) throw new Error('LFS object does not match pointer');
-        await writeFile(file, body);
-        log(`screenshots: ${name} resolved from LFS`);
-      } catch (err) {
-        log(`screenshots: ${name} skipped (${err.message})`);
-        continue;
-      }
-    }
-    out.push({ file: name, caption: captionFromFile(name) });
+  // Up to 4 downloads at a time; the order of the result follows the file names.
+  const results = [];
+  for (let i = 0; i < names.length; i += 4) {
+    results.push(...(await Promise.all(names.slice(i, i + 4).map((name) => resolveOne(dir, name, { offline, log })))));
   }
-  return out;
+  return results.filter(Boolean);
+}
+
+/** One screenshot entry, or null when an LFS pointer cannot be resolved. */
+async function resolveOne(dir, name, { offline, log }) {
+  const file = path.join(dir, name);
+  const pointer = parseLfsPointer(await readFile(file));
+  if (pointer) {
+    if (offline) {
+      log(`screenshots: ${name} is an LFS pointer (offline, skipped)`);
+      return null;
+    }
+    try {
+      const { body } = await fetchBytes(`${MEDIA_BASE}/${encodeURIComponent(name)}`, {
+        timeoutMs: 30000,
+        maxBytes: pointer.size + 1,
+      });
+      if (body.length !== pointer.size || sha256Hex(body) !== pointer.oid) throw new Error('LFS object does not match pointer');
+      await writeFile(file, body);
+      log(`screenshots: ${name} resolved from LFS`);
+    } catch (err) {
+      log(`screenshots: ${name} skipped (${err.message})`);
+      return null;
+    }
+  }
+  return { file: name, caption: captionFromFile(name) };
 }

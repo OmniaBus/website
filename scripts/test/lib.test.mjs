@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { fetchChangelog, mergeChangelog, toChangelogEntries } from '../lib/changelog.mjs';
 import { renderDoc, rewriteHref, slugFor } from '../lib/docs.mjs';
 import { fetchBytes, githubJson, sha256Hex } from '../lib/http.mjs';
-import { compareVersions, parseModIndex } from '../lib/mods.mjs';
+import { compareVersions, fetchMods, parseModIndex } from '../lib/mods.mjs';
 import { captionFromFile, collectScreenshots, parseLfsPointer } from '../lib/screenshots.mjs';
 import { runSource } from '../lib/source.mjs';
 import { fetchWorld, parseHead, parseReleaseIndex, tileBounds } from '../lib/world.mjs';
@@ -230,20 +230,25 @@ const json = (value, status = 200, headers = {}) =>
 test('doc titles and anchors follow GitHub', () => {
   const r = renderDoc('# Tile `format_version` [v0](x.md)\n\n## Main\n\n## A  B: c_d', 'a.md', new Set());
   assert.equal(r.title, 'Tile format_version v0');
-  assert.ok(r.html.includes('id="main-1"'), 'reserved layout id is not reused');
+  assert.ok(r.html.includes('id="main"'), 'a heading named Main keeps its GitHub anchor');
   assert.ok(r.html.includes('id="a--b-c_d"'), 'every space becomes a dash, underscores stay');
   const slugs = new Set(['decisions/javascript:alert(1)']);
   const href = rewriteHref('./javascript:alert(1).md', 'decisions/README.md', slugs);
   assert.ok(href.startsWith('./'), `relative page links never look like a scheme: ${href}`);
 });
 
-test('fetchBytes refuses a redirect to http', async (t) => {
-  stubFetch(t, () => {
-    const res = new Response('x');
-    Object.defineProperty(res, 'url', { value: 'http://downgraded.example/' });
-    return res;
+test('fetchBytes follows https redirects and refuses any http hop', async (t) => {
+  const redirect = (location) => new Response(null, { status: 302, headers: { location } });
+  stubFetch(t, (url) => {
+    if (url === 'https://h/a') return redirect('https://h/b');
+    if (url === 'https://h/b') return new Response('done');
+    if (url === 'https://h/down') return redirect('http://h/middle'); // https -> http -> https
+    if (url === 'https://h/loop') return redirect('/loop');
+    return new Response('?', { status: 500 });
   });
-  await assert.rejects(fetchBytes('https://h/'), /non-https/);
+  assert.equal((await fetchBytes('https://h/a')).body.toString(), 'done');
+  await assert.rejects(fetchBytes('https://h/down'), /non-https/);
+  await assert.rejects(fetchBytes('https://h/loop'), /too many redirects/);
 });
 
 test('githubJson revalidates with the ETag and reuses the cached body on 304', async (t) => {
@@ -315,4 +320,60 @@ test('runSource records why a source is unavailable', async () => {
   assert.equal((await read('a')).reason, 'not-published');
   assert.equal((await read('b')).reason, 'error');
   assert.equal((await read('c')).reason, 'offline');
+});
+
+test('heading ids stay unique even when a heading looks like a suffixed duplicate', () => {
+  const r = renderDoc('## Foo\n\n## Foo\n\n## Foo-1\n\n## Site main', 'a.md', new Set());
+  const ids = [...r.html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ['foo', 'foo-1', 'foo-1-1', 'site-main-1']);
+});
+
+test('doc links: percent-encoding and directory links', () => {
+  const slugs = new Set(['decisions', 'my file']);
+  assert.equal(rewriteHref('my%20file.md', 'testing.md', slugs), '../my%20file/');
+  assert.equal(rewriteHref('decisions/', 'testing.md', slugs), '../decisions/');
+  assert.equal(rewriteHref('../game/', 'testing.md', slugs), 'https://github.com/OmniaBus/omniabus/tree/main/game');
+  assert.equal(rewriteHref('bad%E0%A4%A.md', 'testing.md', slugs), '');
+});
+
+test('fetchWorld: a published head with a missing release index is an error, not "not published"', async (t) => {
+  stubFetch(t, (url) =>
+    url.endsWith('/latest/world-1.json')
+      ? json({ channel: 'world', release: 1, release_index: { sha256: sha, size: 1 } })
+      : new Response('gone', { status: 404 }),
+  );
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'data-'));
+  await runSource('world', () => fetchWorld({ base: 'https://cdn.test', majors: ['1'] }), { dataDir });
+  assert.equal(JSON.parse(await readFile(path.join(dataDir, 'world.json'), 'utf8')).reason, 'error');
+});
+
+test('mod index: 404 is "not published", server and network errors are "error"', async (t) => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'data-'));
+  let mode = 404;
+  stubFetch(t, () => {
+    if (mode === 'network') throw new TypeError('fetch failed');
+    return new Response('x', { status: mode });
+  });
+  const reason = async () => {
+    await runSource('mods', () => fetchMods({ url: 'https://mods.test/v0/index.json' }), { dataDir });
+    return JSON.parse(await readFile(path.join(dataDir, 'mods.json'), 'utf8')).reason;
+  };
+  assert.equal(await reason(), 'not-published');
+  mode = 500;
+  assert.equal(await reason(), 'error');
+  mode = 'network';
+  assert.equal(await reason(), 'error');
+});
+
+test('changelog keeps one repo when the other fails, fails when both do', async (t) => {
+  let failAll = false;
+  stubFetch(t, (url) =>
+    failAll || url.includes('/importer/')
+      ? new Response('down', { status: 502 })
+      : json([{ number: 1, title: 't', html_url: 'u', merged_at: '2026-12-01T00:00:00Z', user: { login: 'p', type: 'User' } }]),
+  );
+  const entries = await fetchChangelog({ log: () => {} });
+  assert.deepEqual(entries.map((e) => e.repo), ['OmniaBus/omniabus']);
+  failAll = true;
+  await assert.rejects(fetchChangelog({ log: () => {} }), /HTTP 502/);
 });

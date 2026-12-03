@@ -34,14 +34,24 @@ export function mergeChangelog(lists) {
 
 export async function fetchChangelog({ cacheDir, log }) {
   const lists = [];
+  const errors = [];
   for (const repo of CHANGELOG_REPOS) {
-    for (let page = 1; page <= PAGES; page++) {
-      const url = `https://api.github.com/repos/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`;
-      const pulls = await githubJson(url, { cacheDir });
-      lists.push(toChangelogEntries(repo, pulls));
-      if (!Array.isArray(pulls) || pulls.length < 100) break;
+    try {
+      const repoLists = [];
+      for (let page = 1; page <= PAGES; page++) {
+        const url = `https://api.github.com/repos/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`;
+        const pulls = await githubJson(url, { cacheDir });
+        repoLists.push(toChangelogEntries(repo, pulls));
+        if (!Array.isArray(pulls) || pulls.length < 100) break;
+      }
+      lists.push(...repoLists);
+      log(`changelog: ${repo} ok`);
+    } catch (err) {
+      // One unreachable repo must not blank the other one's entries.
+      log(`changelog: ${repo} failed (${err.message})`);
+      errors.push(err);
     }
-    log(`changelog: ${repo} ok`);
   }
+  if (errors.length === CHANGELOG_REPOS.length) throw errors[0];
   return mergeChangelog(lists);
 }
