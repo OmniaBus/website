@@ -16,7 +16,7 @@ import { fetchChangelog } from './lib/changelog.mjs';
 import { cloneDocs, renderDocsDir } from './lib/docs.mjs';
 import { fetchMods, MOD_INDEX_URL } from './lib/mods.mjs';
 import { collectScreenshots } from './lib/screenshots.mjs';
-import { runSource, writeData } from './lib/source.mjs';
+import { readCached, runSource, writeData } from './lib/source.mjs';
 import { CDN_BASE, fetchWorld } from './lib/world.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -33,7 +33,14 @@ async function main() {
 
   // Independent sources run in parallel, so slow ones do not add up.
   await Promise.all([
-    runSource('changelog', () => fetchChangelog({ cacheDir: httpCache, log }), opts),
+    runSource(
+      'changelog',
+      async () => {
+        const previous = (await readCached(path.join(dataDir, 'changelog.json')))?.data ?? [];
+        return fetchChangelog({ cacheDir: httpCache, log, previous });
+      },
+      opts,
+    ),
     runSource('docs', async () => {
       const dir = path.join(cacheDir, 'omniabus');
       const commit = await cloneDocs(dir);

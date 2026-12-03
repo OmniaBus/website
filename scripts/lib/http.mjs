@@ -23,11 +23,12 @@ export class FetchError extends Error {
 export async function fetchBytes(url, { timeoutMs = 15000, maxBytes = 5 * 1024 * 1024, headers = {} } = {}) {
   const signal = AbortSignal.timeout(timeoutMs);
   let res;
+  let hopHeaders = { 'User-Agent': USER_AGENT, ...headers };
   // Redirects are followed by hand so that every hop must be https (no downgrade anywhere).
   for (let current = url, hop = 0; ; hop++) {
     if (!/^https:\/\//.test(current)) throw new FetchError(`${url}: refusing non-https URL ${current}`);
     try {
-      res = await fetch(current, { headers: { 'User-Agent': USER_AGENT, ...headers }, redirect: 'manual', signal });
+      res = await fetch(current, { headers: hopHeaders, redirect: 'manual', signal });
     } catch (err) {
       throw new FetchError(`${url}: ${err.name === 'TimeoutError' ? `timeout after ${timeoutMs} ms` : err.message}`);
     }
@@ -35,7 +36,13 @@ export async function fetchBytes(url, { timeoutMs = 15000, maxBytes = 5 * 1024 *
     const location = res.headers.get('location');
     await res.body?.cancel();
     if (!location || hop >= MAX_REDIRECTS) throw new FetchError(`${url}: bad or too many redirects`);
-    current = new URL(location, current).href;
+    const next = new URL(location, current);
+    // Like fetch's own redirect handling: credentials never follow to another origin.
+    if (next.origin !== new URL(current).origin) {
+      const { Authorization, authorization, 'If-None-Match': _etag, ...rest } = hopHeaders;
+      hopHeaders = rest;
+    }
+    current = next.href;
   }
   if (res.status === 304) return { status: 304, headers: res.headers, body: Buffer.alloc(0) };
   if (!res.ok) {

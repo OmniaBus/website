@@ -32,9 +32,14 @@ export function mergeChangelog(lists) {
   return all.sort((a, b) => (a.mergedAt < b.mergedAt ? 1 : a.mergedAt > b.mergedAt ? -1 : 0));
 }
 
-export async function fetchChangelog({ cacheDir, log }) {
+/**
+ * @param previous entries of the last good changelog; a repo that fails this time keeps its
+ *   previous entries instead of vanishing from the list.
+ */
+export async function fetchChangelog({ cacheDir, log, previous = [] }) {
   const lists = [];
   const errors = [];
+  const failed = [];
   for (const repo of CHANGELOG_REPOS) {
     try {
       const repoLists = [];
@@ -50,8 +55,14 @@ export async function fetchChangelog({ cacheDir, log }) {
       // One unreachable repo must not blank the other one's entries.
       log(`changelog: ${repo} failed (${err.message})`);
       errors.push(err);
+      failed.push(repo);
     }
   }
   if (errors.length === CHANGELOG_REPOS.length) throw errors[0];
+  for (const repo of failed) {
+    const kept = (Array.isArray(previous) ? previous : []).filter((e) => e?.repo === repo);
+    if (kept.length) log(`changelog: ${repo} keeps ${kept.length} cached entries`);
+    lists.push(kept);
+  }
   return mergeChangelog(lists);
 }

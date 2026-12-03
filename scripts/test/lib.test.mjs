@@ -244,11 +244,24 @@ test('fetchBytes follows https redirects and refuses any http hop', async (t) =>
     if (url === 'https://h/b') return new Response('done');
     if (url === 'https://h/down') return redirect('http://h/middle'); // https -> http -> https
     if (url === 'https://h/loop') return redirect('/loop');
+    if (url === 'https://h/away') return redirect('https://other.example/x');
+    if (url === 'https://other.example/x') return new Response('moved');
     return new Response('?', { status: 500 });
   });
   assert.equal((await fetchBytes('https://h/a')).body.toString(), 'done');
   await assert.rejects(fetchBytes('https://h/down'), /non-https/);
   await assert.rejects(fetchBytes('https://h/loop'), /too many redirects/);
+  const calls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url, headers: init.headers });
+    return realFetch(url, init);
+  };
+  await fetchBytes('https://h/away', { headers: { Authorization: 'Bearer secret', 'If-None-Match': '"e"' } });
+  globalThis.fetch = realFetch;
+  assert.equal(calls[0].headers.Authorization, 'Bearer secret');
+  assert.equal(calls[1].headers.Authorization, undefined, 'token is not sent to another origin');
+  assert.equal(calls[1].headers['If-None-Match'], undefined);
 });
 
 test('githubJson revalidates with the ETag and reuses the cached body on 304', async (t) => {
@@ -374,6 +387,9 @@ test('changelog keeps one repo when the other fails, fails when both do', async 
   );
   const entries = await fetchChangelog({ log: () => {} });
   assert.deepEqual(entries.map((e) => e.repo), ['OmniaBus/omniabus']);
+  const previous = [{ repo: 'OmniaBus/importer', number: 7, title: 'old', url: 'u', mergedAt: '2026-11-30T00:00:00Z', author: 'p' }];
+  const withCache = await fetchChangelog({ log: () => {}, previous });
+  assert.deepEqual(withCache.map((e) => `${e.repo}#${e.number}`), ['OmniaBus/omniabus#1', 'OmniaBus/importer#7'], 'failed repo keeps its cached entries');
   failAll = true;
   await assert.rejects(fetchChangelog({ log: () => {} }), /HTTP 502/);
 });

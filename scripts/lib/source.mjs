@@ -5,7 +5,7 @@
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-async function readCached(file) {
+export async function readCached(file) {
   try {
     return JSON.parse(await readFile(file, 'utf8'));
   } catch {
