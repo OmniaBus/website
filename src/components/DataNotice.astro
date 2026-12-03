@@ -1,0 +1,14 @@
+---
+// Shown when build-time data is a cached copy; pages render their own empty state for "unavailable".
+import type { SourceStatus } from '../lib/data';
+import { formatDate, ui, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+  status: SourceStatus;
+  fetchedAt: string | null;
+}
+const { lang, status, fetchedAt } = Astro.props;
+---
+
+{status === 'stale' && <p class="notice">{ui[lang].stale} {formatDate(fetchedAt, lang, true)}.</p>}

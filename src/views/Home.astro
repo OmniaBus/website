@@ -1,0 +1,253 @@
+---
+import Base from '../layouts/Base.astro';
+import DestinationDisplay from '../components/DestinationDisplay.astro';
+import { changelog, screenshots } from '../lib/data';
+import { formatDate, localePath, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+const latest = (changelog().data ?? []).slice(0, 5);
+const shots = screenshots().data ?? [];
+
+const audiences = de
+  ? [
+      {
+        title: 'Für Fahrerinnen und Fahrer',
+        text: 'Ein glaubwürdiges Fahrgefühl mit eigener Fahrphysik, guter Klang und flüssige Darstellung. Einfacher Einstieg, Realismus in Stufen zuschaltbar.',
+      },
+      {
+        title: 'Für Modderinnen und Modder',
+        text: 'Offene, dokumentierte Formate: glTF-Modelle, Definitionsdateien und Lua-Skripte in einer Sandbox. Jede Mod bleibt im eigenen Repository, ein zentraler Index macht sie im Spiel auffindbar.',
+      },
+      {
+        title: 'Für Fahrplan-Fans',
+        text: 'Echte Fahrpläne über GTFS, Umläufe und Dienste, Pünktlichkeit, Leitstelle und Statistiken.',
+      },
+    ]
+  : [
+      {
+        title: 'For drivers',
+        text: 'A convincing driving feel from our own vehicle physics, good sound and smooth graphics. Easy to start, with realism you can switch up step by step.',
+      },
+      {
+        title: 'For modders',
+        text: 'Open, documented formats: glTF models, definition files and sandboxed Lua scripts. Every mod lives in its own repository; a central index makes it show up in the game.',
+      },
+      {
+        title: 'For timetable enthusiasts',
+        text: 'Real timetables via GTFS, vehicle blocks and duties, punctuality, a dispatch centre and statistics.',
+      },
+    ];
+---
+
+<Base lang={lang}>
+  <section class="hero">
+    <DestinationDisplay line="38" destination="Jäger im Tal" via={de ? 'über Harbach' : 'via Harbach'} />
+    <p class="caption">
+      {
+        de
+          ? 'Die erste Linie: 38 Rudolfstraße – Jäger im Tal in Linz, aus OpenStreetMap und einem 1-m-Geländemodell erzeugt.'
+          : 'The first line: 38 Rudolfstraße – Jäger im Tal in Linz, generated from OpenStreetMap and a 1 m terrain model.'
+      }
+    </p>
+    <h1>{de ? 'Ein Bussimulator für die ganze Welt, gebaut aus offenen Daten' : 'A bus simulator for the whole world, built from open data'}</h1>
+    <p class="lead">
+      {
+        de
+          ? 'OmniaBus ist ein moderner Open-Source-Bussimulator für Windows, Linux und macOS – ein geistiger Nachfolger von Virtual Bus. Statt vieler einzelner Karten gibt es eine einzige Weltkarte, automatisch aus offenen Daten erzeugt und von der Community verfeinert.'
+          : 'OmniaBus is a modern open-source bus simulator for Windows, Linux and macOS – a successor in spirit to Virtual Bus. Instead of many separate maps there is one single world map, generated automatically from open data and refined by the community.'
+      }
+    </p>
+  </section>
+
+  <section aria-labelledby="audiences">
+    <h2 id="audiences">{de ? 'Für wen?' : 'Who is it for?'}</h2>
+    <ul class="audiences">
+      {
+        audiences.map((a) => (
+          <li>
+            <h3>{a.title}</h3>
+            <p>{a.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="status" class="status">
+    <div class="prose">
+      <h2 id="status">{de ? 'Wo wir stehen' : 'Where we are'}</h2>
+      <p>
+        {
+          de
+            ? 'Frühe Entwicklung. Ein Bus fährt auf einer Teststrecke und auf der Linie 38 in Linz – mit Straßen, Fahrbahnmarkierungen, Gebäuden, Bäumen, Straßenbeleuchtung, Jahreszeiten und dem echten Sonnenstand. Das erste Ziel ist bewusst klein: ein Bus, eine Linie, eine Stadt.'
+            : 'Early development. A bus drives on a test track and on line 38 in Linz – with roads, lane markings, buildings, trees, street lights, seasons and the real position of the sun. The first goal is deliberately small: one bus, one line, one city.'
+        }
+      </p>
+      <p><a href={localePath(lang, '/roadmap/')}>{de ? 'Zur Roadmap' : 'See the roadmap'}</a></p>
+    </div>
+    {
+      latest.length > 0 && (
+        <div class="latest">
+          <h3>{de ? 'Zuletzt geändert' : 'Recent changes'}</h3>
+          <ol>
+            {latest.map((e) => (
+              <li>
+                <a href={e.url}>{e.title}</a>
+                <span class="meta">
+                  {e.repo.replace('OmniaBus/', '')} #{e.number}, {formatDate(e.mergedAt, lang)}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p>
+            <a href={localePath(lang, '/changelog/')}>{de ? 'Alle Änderungen' : 'All changes'}</a>
+          </p>
+        </div>
+      )
+    }
+  </section>
+
+  <section aria-labelledby="screens">
+    <h2 id="screens">{de ? 'Bilder' : 'Screenshots'}</h2>
+    {
+      shots.length > 0 ? (
+        <ul class="gallery">
+          {shots.map((s) => (
+            <li>
+              <figure>
+                <a href={`/screenshots/${encodeURIComponent(s.file)}`}>
+                  <img src={`/screenshots/${encodeURIComponent(s.file)}`} alt={s.caption} loading="lazy" decoding="async" />
+                </a>
+                <figcaption>{s.caption}</figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          <p class="prose">
+            {de
+              ? 'Hier erscheinen bald Bilder aus dem Spiel. Bis dahin sind die Plätze freigehalten.'
+              : 'Screenshots from the game will appear here soon. Until then the slots are kept free.'}
+          </p>
+          <ul class="gallery placeholders" aria-hidden="true">
+            <li>
+              <div class="placeholder">{de ? 'Linie 38, Harbach' : 'Line 38, Harbach'}</div>
+            </li>
+            <li>
+              <div class="placeholder">{de ? 'Fahrerplatz' : 'Driver’s seat'}</div>
+            </li>
+            <li>
+              <div class="placeholder">{de ? 'Winter in Linz' : 'Winter in Linz'}</div>
+            </li>
+          </ul>
+        </>
+      )
+    }
+  </section>
+
+  <section aria-labelledby="join" class="prose">
+    <h2 id="join">{de ? 'Mitmachen' : 'Get involved'}</h2>
+    <p>
+      {
+        de
+          ? 'Alles ist offen: Code, Formate und Entscheidungen. Ob Programmierung, 3D-Modelle, Kartendaten, Fahrpläne oder Tests auf der eigenen Hardware – jede Hilfe zählt.'
+          : 'Everything is open: code, formats and decisions. Programming, 3D models, map data, timetables or testing on your own hardware – every bit of help counts.'
+      }
+    </p>
+    <ul>
+      <li><a href="https://github.com/OmniaBus">{de ? 'OmniaBus auf GitHub' : 'OmniaBus on GitHub'}</a></li>
+      <li><a href="https://github.com/OmniaBus/omniabus">{de ? 'Das Spiel (omniabus)' : 'The game (omniabus)'}</a></li>
+      <li><a href="https://github.com/OmniaBus/importer">{de ? 'Der Karten-Importer (importer)' : 'The map importer (importer)'}</a></li>
+      <li><a href={localePath(lang, '/docs/')}>{de ? 'Architektur-Entscheidungen und Formate' : 'Architecture decisions and formats'}</a></li>
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    padding-block: 1rem 1.5rem;
+  }
+  .caption {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin-top: 0.6rem;
+  }
+  .hero h1 {
+    max-width: 22ch;
+    margin-top: 1.6rem;
+  }
+  .audiences {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1.5rem 2.5rem;
+  }
+  .audiences li {
+    border-top: 4px solid var(--stop-green);
+    padding-top: 0.4rem;
+  }
+  .audiences h3 {
+    margin: 0.4rem 0 0.4rem;
+    font-size: 1.25rem;
+  }
+  .status {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 0 3rem;
+    align-items: start;
+  }
+  .latest h3 {
+    /* top-align with the neighbouring h2 */
+    margin-top: calc(1.95rem * 2.2);
+    font-size: 1.25rem;
+  }
+  .latest ol {
+    list-style: none;
+    padding: 0;
+  }
+  .latest li {
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .latest .meta {
+    display: block;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .gallery {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 1rem;
+  }
+  .gallery figure {
+    margin: 0;
+  }
+  .gallery img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 4px;
+  }
+  .gallery figcaption {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 0.3rem;
+  }
+  .placeholder {
+    aspect-ratio: 16 / 9;
+    display: grid;
+    place-items: center;
+    border: 2px dashed var(--rule);
+    border-radius: 4px;
+    color: var(--muted);
+  }
+</style>

@@ -1,0 +1,131 @@
+---
+import Base from '../layouts/Base.astro';
+import DataNotice from '../components/DataNotice.astro';
+import { world } from '../lib/data';
+import { formatBytes, formatDate, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+const src = world();
+const channels = src.data?.channels ?? [];
+const num = (n: number, digits = 2) => n.toLocaleString(de ? 'de-AT' : 'en-GB', { maximumFractionDigits: digits, minimumFractionDigits: digits });
+---
+
+<Base lang={lang} title={de ? 'Karte' : 'Map'}>
+  <h1>{de ? 'Karte und Downloads' : 'Map and downloads'}</h1>
+  <p class="lead">
+    {
+      de
+        ? 'Die Weltkarte wird vom Importer aus OpenStreetMap und Geländemodellen in Kacheln umgewandelt und über cdn.omniabus.org ausgeliefert. Das Spiel lädt nur die Regionen, in denen gefahren wird.'
+        : 'The importer turns OpenStreetMap and terrain models into tiles, delivered via cdn.omniabus.org. The game downloads only the regions you drive in.'
+    }
+  </p>
+  <DataNotice lang={lang} status={src.status} fetchedAt={src.fetchedAt} />
+  {
+    channels.length === 0 ? (
+      <div class="empty prose">
+        <h2>{de ? 'Noch keine Kartendaten veröffentlicht' : 'No map data published yet'}</h2>
+        <p>
+          {de
+            ? 'Die Auslieferung über das CDN ist noch nicht in Betrieb. Bis dahin werden die Kacheln für Linie 38 lokal mit dem Importer erzeugt. Sobald eine Kartenversion veröffentlicht ist, zeigt diese Seite ihre Regionen.'
+            : 'Delivery via the CDN is not live yet. Until then the tiles for line 38 are generated locally with the importer. As soon as a map release is published, this page lists its regions.'}
+        </p>
+        <p>
+          {de ? 'Geplant in ' : 'Planned in '}
+          <a href="https://github.com/OmniaBus/omniabus/pull/8">ADR 0012</a> {de ? 'und' : 'and'}{' '}
+          <a href="https://github.com/OmniaBus/omniabus/pull/11">ADR 0016</a> {de ? '(Entwürfe).' : '(drafts).'}
+        </p>
+      </div>
+    ) : (
+      channels.map((c) => (
+        <section>
+          <h2>
+            {de ? 'Kartenversion' : 'Map release'} {c.release ?? '–'}{' '}
+            <span class="sub">{de ? `Formatversion ${c.major}` : `format major ${c.major}`}</span>
+          </h2>
+          <dl class="facts">
+            <div>
+              <dt>{de ? 'Erzeugt' : 'Generated'}</dt>
+              <dd>{formatDate(c.generated, lang, true)}</dd>
+            </div>
+            <div>
+              <dt>{de ? 'Regionen' : 'Regions'}</dt>
+              <dd>{c.regions.length}</dd>
+            </div>
+            <div>
+              <dt>{de ? 'Asset-Pakete' : 'Asset packs'}</dt>
+              <dd>{c.packs}</dd>
+            </div>
+            <div>
+              <dt>{de ? 'Spiegelserver' : 'Mirrors'}</dt>
+              <dd>{c.mirrors}</dd>
+            </div>
+          </dl>
+          <table>
+            <caption class="visually-hidden">{de ? 'Regionen' : 'Regions'}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{de ? 'Region (z/x/y)' : 'Region (z/x/y)'}</th>
+                <th scope="col">{de ? 'West–Ost' : 'West–East'}</th>
+                <th scope="col">{de ? 'Süd–Nord' : 'South–North'}</th>
+                <th scope="col">{de ? 'Manifest' : 'Manifest'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {c.regions.map((r) => (
+                <tr>
+                  <td>{r.key}</td>
+                  <td>
+                    {num(r.bounds.west)}° – {num(r.bounds.east)}°
+                  </td>
+                  <td>
+                    {num(r.bounds.south)}° – {num(r.bounds.north)}°
+                  </td>
+                  <td>{formatBytes(r.size, lang)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ))
+    )
+  }
+</Base>
+
+<style>
+  .empty {
+    border: 2px dashed var(--rule);
+    border-radius: 6px;
+    padding: 0.5rem 1.5rem;
+    margin-top: 2rem;
+  }
+  .empty h2 {
+    margin-top: 0.8em;
+  }
+  .sub {
+    font-size: 1rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2.5rem;
+  }
+  .facts dt {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .facts dd {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+  table {
+    max-width: 48rem;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

@@ -1,0 +1,27 @@
+{
+  "name": "omniabus-website",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23"
+  },
+  "scripts": {
+    "fetch-data": "node scripts/fetch-data.mjs",
+    "build": "node scripts/fetch-data.mjs && astro build",
+    "build:offline": "OMNIA_OFFLINE=1 node scripts/fetch-data.mjs && astro build",
+    "dev": "astro dev",
+    "preview": "astro preview",
+    "test": "node --test \"scripts/test/*.test.mjs\"",
+    "check-links": "linkinator dist",
+    "check-links:external": "linkinator dist --config linkinator.external.json"
+  },
+  "dependencies": {
+    "@fontsource-variable/overpass": "5.3.0",
+    "@fontsource-variable/overpass-mono": "5.3.0",
+    "astro": "7.4.14",
+    "marked": "18.4.0"
+  },
+  "devDependencies": {
+    "linkinator": "8.1.0"
+  }
+}

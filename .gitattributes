@@ -1,0 +1,6 @@
+# Screenshots and other binary images go through Git LFS (ADR 0011 of the omniabus repo).
+public/screenshots/*.png filter=lfs diff=lfs merge=lfs -text
+public/screenshots/*.jpg filter=lfs diff=lfs merge=lfs -text
+public/screenshots/*.jpeg filter=lfs diff=lfs merge=lfs -text
+public/screenshots/*.webp filter=lfs diff=lfs merge=lfs -text
+public/screenshots/*.avif filter=lfs diff=lfs merge=lfs -text

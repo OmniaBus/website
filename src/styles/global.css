@@ -1,0 +1,210 @@
+/* OmniaBus website — tokens.
+   Palette taken from the street: the Austrian bus-stop sign (green H on a yellow disc),
+   asphalt, and the amber LED of a destination display. */
+:root {
+  --paper: #f5f7f6;
+  --surface: #ffffff;
+  --ink: #17232b;
+  --muted: #55636c;
+  --rule: #d5dcd9;
+  --stop-green: #00704a;
+  --stop-yellow: #f3c300;
+  --link: #005c3c;
+  --display-bg: #121212;
+  --display-led: #ffb21a;
+  --focus: #1a5fd0;
+
+  --font: 'Overpass Variable', 'Overpass', system-ui, sans-serif;
+  --font-display: 'Overpass Mono Variable', 'Overpass Mono', ui-monospace, monospace;
+  --measure: 68ch;
+  --wide: 72rem;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --paper: #0f171c;
+  --surface: #16222a;
+  --ink: #e6ece9;
+  --muted: #9aa8a2;
+  --rule: #2a3a43;
+  --stop-green: #2fae78;
+  --link: #6fd3a6;
+  --display-bg: #050505;
+  --focus: #7fb0ff;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #0f171c;
+    --surface: #16222a;
+    --ink: #e6ece9;
+    --muted: #9aa8a2;
+    --rule: #2a3a43;
+    --stop-green: #2fae78;
+    --link: #6fd3a6;
+    --display-bg: #050505;
+    --focus: #7fb0ff;
+    color-scheme: dark;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  font-optical-sizing: auto;
+}
+
+/* Type scale: 1.25 (major third) */
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.15;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  margin: 2.2em 0 0.6em;
+}
+h1 {
+  font-size: clamp(2.1rem, 1.6rem + 2.2vw, 3.05rem);
+  margin-top: 0.4em;
+}
+h2 {
+  font-size: 1.95rem;
+}
+h3 {
+  font-size: 1.56rem;
+}
+h4 {
+  font-size: 1.25rem;
+}
+p,
+ul,
+ol,
+table,
+pre {
+  margin: 0 0 1em;
+}
+
+a {
+  color: var(--link);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  text-decoration-thickness: 0.16em;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+code,
+pre {
+  font-family: var(--font-display);
+  font-size: 0.9em;
+}
+code {
+  background: color-mix(in srgb, var(--rule) 55%, transparent);
+  padding: 0.05em 0.3em;
+  border-radius: 3px;
+}
+pre {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  line-height: 1.45;
+}
+pre code {
+  background: none;
+  padding: 0;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.95em;
+  display: block;
+  overflow-x: auto;
+}
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.45em 0.8em 0.45em 0;
+  border-bottom: 1px solid var(--rule);
+}
+th {
+  font-weight: 700;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.container {
+  width: min(100% - 2.5rem, var(--wide));
+  margin-inline: auto;
+}
+.prose {
+  max-width: var(--measure);
+}
+.lead {
+  font-size: 1.25rem;
+  color: var(--muted);
+  max-width: 60ch;
+}
+
+/* Status notice for build-time data (cached / unavailable) */
+.notice {
+  border-left: 4px solid var(--stop-yellow);
+  background: var(--surface);
+  padding: 0.8rem 1rem;
+  max-width: var(--measure);
+}
+
+/* Line badge: the number plate of a bus line */
+.line-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.2em;
+  padding: 0.1em 0.45em 0;
+  border-radius: 4px;
+  background: var(--stop-green);
+  color: #fff;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

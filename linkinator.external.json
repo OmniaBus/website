@@ -1,0 +1,11 @@
+{
+  "recurse": true,
+  "verbosity": "error",
+  "concurrency": 4,
+  "timeout": 20000,
+  "retry": true,
+  "skip": [
+    "^https://([a-z-]+\\.)?omniabus\\.org",
+    "^https://www\\.gnu\\.org"
+  ]
+}
