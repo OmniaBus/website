@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+import type { Doc } from '../lib/data';
+import { localePath, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+  doc: Doc;
+}
+const { lang, doc } = Astro.props;
+const de = lang === 'de';
+---
+
+<Base lang={lang} title={doc.title}>
+  <nav class="crumbs" aria-label={de ? 'Brotkrumen' : 'Breadcrumb'}>
+    <a href={localePath(lang, '/docs/')}>{de ? 'Dokumentation' : 'Documentation'}</a>
+  </nav>
+  <article class="prose doc" lang="en">
+    <h1 id={doc.titleId ?? undefined}>{doc.title}</h1>
+    <Fragment set:html={doc.html} />
+  </article>
+  <p class="source">
+    <a href={doc.source}>{de ? 'Quelle auf GitHub' : 'Source on GitHub'}</a>
+  </p>
+</Base>
+
+<style>
+  .crumbs {
+    font-size: 0.95rem;
+  }
+  .doc :global(h2) {
+    font-size: 1.56rem;
+  }
+  .doc :global(h3) {
+    font-size: 1.25rem;
+  }
+  .doc :global(blockquote) {
+    margin: 0 0 1em;
+    padding: 0.2rem 1rem;
+    border-left: 4px solid var(--rule);
+    color: var(--muted);
+  }
+  .source {
+    margin-top: 3rem;
+    font-size: 0.95rem;
+  }
+</style>

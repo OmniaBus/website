@@ -1,0 +1,88 @@
+---
+import Base from '../layouts/Base.astro';
+import DataNotice from '../components/DataNotice.astro';
+import { docs, type Doc } from '../lib/data';
+import { localePath, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+const src = docs();
+const all = src.data?.docs ?? [];
+const sections: [Doc['section'], string][] = de
+  ? [
+      ['decisions', 'Architektur-Entscheidungen (ADRs)'],
+      ['formats', 'Dateiformate'],
+      ['general', 'Weitere Dokumente'],
+    ]
+  : [
+      ['decisions', 'Architecture decisions (ADRs)'],
+      ['formats', 'File formats'],
+      ['general', 'Other documents'],
+    ];
+---
+
+<Base lang={lang} title={de ? 'Dokumentation' : 'Documentation'}>
+  <h1>{de ? 'Dokumentation' : 'Documentation'}</h1>
+  <p class="lead">
+    {
+      de
+        ? 'Die technische Dokumentation stammt direkt aus dem Ordner docs/ des Spiel-Repositorys und wird bei jedem Bau der Seite neu übernommen. Sie ist auf Englisch.'
+        : 'The technical documentation comes straight from the docs/ folder of the game repository and is taken over again on every build of this site.'
+    }
+  </p>
+  <DataNotice lang={lang} status={src.status} fetchedAt={src.fetchedAt} />
+  {
+    all.length === 0 ? (
+      <p class="notice">
+        {de
+          ? 'Die Dokumentation konnte beim Bau der Seite nicht geladen werden. Sie ist direkt auf GitHub lesbar: '
+          : 'The documentation could not be loaded when this page was built. Read it directly on GitHub: '}
+        <a href="https://github.com/OmniaBus/omniabus/tree/main/docs">OmniaBus/omniabus/docs</a>.
+      </p>
+    ) : (
+      sections.map(([key, label]) => {
+        const list = all.filter((d) => d.section === key);
+        return (
+          list.length > 0 && (
+            <section>
+              <h2>{label}</h2>
+              <ul class="doclist">
+                {list.map((d) => (
+                  <li>
+                    <a href={localePath(lang, `/docs/${d.slug}/`)} lang="en">
+                      {d.title}
+                    </a>
+                    {d.status && <span class="status">{d.status}</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        );
+      })
+    )
+  }
+</Base>
+
+<style>
+  .doclist {
+    list-style: none;
+    padding: 0;
+    max-width: var(--measure);
+  }
+  .doclist li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .status {
+    color: var(--muted);
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+</style>

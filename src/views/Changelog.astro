@@ -1,0 +1,109 @@
+---
+import Base from '../layouts/Base.astro';
+import DataNotice from '../components/DataNotice.astro';
+import { changelog } from '../lib/data';
+import { formatDate, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+const src = changelog();
+const entries = src.data ?? [];
+
+// Group by month (Vienna time) for scanning.
+const groups = new Map<string, typeof entries>();
+for (const e of entries) {
+  const label = new Date(e.mergedAt).toLocaleDateString(de ? 'de-AT' : 'en-GB', {
+    year: 'numeric',
+    month: 'long',
+    timeZone: 'Europe/Vienna',
+  });
+  if (!groups.has(label)) groups.set(label, []);
+  groups.get(label)!.push(e);
+}
+---
+
+<Base lang={lang} title={de ? 'Änderungen' : 'Changelog'}>
+  <h1>{de ? 'Änderungen' : 'Changelog'}</h1>
+  <p class="lead">
+    {
+      de
+        ? 'Die zuletzt zusammengeführten Pull-Requests der Repositories omniabus (Spiel) und importer (Karten-Importer), neueste zuerst. Die Liste wird bei jedem Bau der Seite neu von GitHub geholt.'
+        : 'The most recently merged pull requests of the omniabus (game) and importer (map importer) repositories, newest first. The list is fetched from GitHub on every build of this site.'
+    }
+  </p>
+  <DataNotice lang={lang} status={src.status} fetchedAt={src.fetchedAt} />
+  {
+    entries.length === 0 ? (
+      <p class="notice">
+        {de
+          ? 'Die Änderungen konnten beim Bau der Seite nicht geladen werden. Sie sind direkt auf GitHub einsehbar: '
+          : 'The changes could not be loaded when this page was built. They are available directly on GitHub: '}
+        <a href="https://github.com/OmniaBus/omniabus/pulls?q=is%3Apr+is%3Amerged">omniabus</a>,{' '}
+        <a href="https://github.com/OmniaBus/importer/pulls?q=is%3Apr+is%3Amerged">importer</a>.
+      </p>
+    ) : (
+      [...groups].map(([month, list]) => (
+        <section>
+          <h2>{month}</h2>
+          <ol class="log">
+            {list.map((e) => (
+              <li>
+                <time datetime={e.mergedAt}>{formatDate(e.mergedAt, lang)}</time>
+                <span class={`repo ${e.repo.endsWith('/importer') ? 'importer' : 'game'}`}>{e.repo.replace('OmniaBus/', '')}</span>
+                <a href={e.url}>{e.title}</a>
+                <span class="num">#{e.number}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))
+    )
+  }
+</Base>
+
+<style>
+  .log {
+    list-style: none;
+    padding: 0;
+    max-width: 60rem;
+  }
+  .log li {
+    display: grid;
+    grid-template-columns: 7.5rem 6.5rem 1fr auto;
+    gap: 0.2rem 1rem;
+    align-items: baseline;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  @media (max-width: 40rem) {
+    .log li {
+      grid-template-columns: auto auto 1fr;
+    }
+    .log li a {
+      grid-column: 1 / -1;
+    }
+    .log .num {
+      display: none;
+    }
+  }
+  time,
+  .num {
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+  .repo {
+    font-size: 0.85rem;
+    font-weight: 700;
+    border-radius: 3px;
+    padding: 0.05em 0.45em 0;
+    justify-self: start;
+    color: #fff;
+    background: var(--stop-green);
+  }
+  .repo.importer {
+    background: #1f6fb2;
+  }
+</style>

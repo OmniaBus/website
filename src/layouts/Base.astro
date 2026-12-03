@@ -1,0 +1,204 @@
+---
+import '@fontsource-variable/overpass';
+import '@fontsource-variable/overpass-mono';
+import '../styles/global.css';
+import { build } from '../lib/data';
+import { formatDate, localePath, stripLang, ui, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+  title?: string;
+  description?: string;
+  /** Error pages: no canonical/hreflang, language switch to the other home page. */
+  isErrorPage?: boolean;
+}
+
+const { lang, title, description, isErrorPage = false } = Astro.props;
+const t = ui[lang];
+const other: Lang = lang === 'de' ? 'en' : 'de';
+const path = isErrorPage ? '/' : stripLang(Astro.url.pathname);
+const fullTitle = title ? `${title} – OmniaBus` : 'OmniaBus';
+const site = Astro.site ?? new URL('https://omniabus.org');
+const nav = [
+  ['/', t.nav.home],
+  ['/roadmap/', t.nav.roadmap],
+  ['/changelog/', t.nav.changelog],
+  ['/docs/', t.nav.docs],
+  ['/mods/', t.nav.mods],
+  ['/map/', t.nav.map],
+  ['/licenses/', t.nav.licenses],
+] as const;
+const isCurrent = (href: string) => !isErrorPage && (href === '/' ? path === '/' : path.startsWith(href));
+const builtAt = build().data?.builtAt;
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description ?? t.siteDescription} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {
+      !isErrorPage && (
+        <>
+          <link rel="canonical" href={new URL(localePath(lang, path), site).href} />
+          <link rel="alternate" hreflang="de" href={new URL(localePath('de', path), site).href} />
+          <link rel="alternate" hreflang="en" href={new URL(localePath('en', path), site).href} />
+          <link rel="alternate" hreflang="x-default" href={new URL(localePath('de', path), site).href} />
+        </>
+      )
+    }
+    {isErrorPage && <meta name="robots" content="noindex" />}
+    <meta name="color-scheme" content="light dark" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description ?? t.siteDescription} />
+    <meta property="og:type" content="website" />
+    <script is:inline src="/theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#site-main">{t.skip}</a>
+    <header class="site-header">
+      <div class="container bar">
+        <a class="brand" href={localePath(lang, '/')}>
+          <img src="/favicon.svg" alt="" width="34" height="34" />
+          <span>OmniaBus</span>
+        </a>
+        <nav aria-label={t.navLabel}>
+          <ul>
+            {
+              nav.map(([href, label]) => (
+                <li>
+                  <a href={localePath(lang, href)} aria-current={isCurrent(href) ? 'page' : undefined}>
+                    {label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <div class="tools">
+          <a href={localePath(other, path)} hreflang={other} lang={other} aria-label={t.switchLangLabel}>{t.switchLang}</a>
+          <button id="theme-toggle" type="button" hidden aria-label={t.theme} title={t.theme}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M12 3a9 9 0 1 0 9 9A7 7 0 0 1 12 3z" fill="currentColor"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="site-main" class="container">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="container">
+        <p class="links">
+          <a href="https://github.com/OmniaBus">github.com/OmniaBus</a>
+          <a href={localePath(lang, '/licenses/')}>{t.nav.licenses}</a>
+        </p>
+        <p>{t.footerLicense} {t.footerNoTracking}</p>
+        {builtAt && <p class="built">{t.builtAt}: {formatDate(builtAt, lang, true)}</p>}
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: absolute;
+    left: -999px;
+    top: 0.5rem;
+    background: var(--surface);
+    padding: 0.5rem 1rem;
+    z-index: 10;
+  }
+  .skip:focus {
+    left: 0.5rem;
+  }
+  .site-header {
+    border-bottom: 1px solid var(--rule);
+    background: var(--surface);
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    padding-block: 0.7rem;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--ink);
+    font-weight: 800;
+    font-size: 1.3rem;
+    text-decoration: none;
+    letter-spacing: -0.01em;
+  }
+  nav {
+    flex: 1 1 auto;
+  }
+  nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 1.1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  nav a {
+    color: var(--ink);
+    text-decoration: none;
+    padding: 0.35rem 0 0.15rem;
+    border-bottom: 3px solid transparent;
+  }
+  nav a:hover {
+    border-bottom-color: var(--rule);
+  }
+  nav a[aria-current='page'] {
+    border-bottom-color: var(--stop-green);
+    font-weight: 700;
+  }
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  .tools a {
+    color: var(--ink);
+  }
+  #theme-toggle {
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  #theme-toggle[hidden] {
+    display: none;
+  }
+  main {
+    padding-block: 2rem 4rem;
+    min-height: 60vh;
+  }
+  .site-footer {
+    border-top: 1px solid var(--rule);
+    color: var(--muted);
+    font-size: 0.92rem;
+    padding-block: 1.5rem;
+  }
+  .site-footer p {
+    margin: 0 0 0.3rem;
+  }
+  .site-footer .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.5rem;
+  }
+</style>

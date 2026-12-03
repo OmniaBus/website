@@ -1,0 +1,358 @@
+---
+import Base from '../layouts/Base.astro';
+import { localePath, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+
+type State = 'done' | 'active' | 'planned';
+interface Stop {
+  id: string;
+  name: string;
+  state: State;
+  summary: string;
+  items: [State, string][];
+}
+
+const stateLabel: Record<State, string> = de
+  ? { done: 'erledigt', active: 'in Arbeit', planned: 'geplant' }
+  : { done: 'done', active: 'in progress', planned: 'planned' };
+
+const phases: Stop[] = de
+  ? [
+      {
+        id: '1',
+        name: 'Optik',
+        state: 'active',
+        summary: 'Linz soll stimmig aussehen, bevor die Simulation in die Tiefe geht.',
+        items: [
+          ['done', 'Linie 38 aus OpenStreetMap und 1-m-Geländemodell'],
+          ['done', 'Echter Sonnenstand, Datum und Uhrzeit'],
+          ['done', 'Fassadenfenster ohne Flimmern, Boden und Straßenränder'],
+          ['done', 'Bäume im Jahreslauf: Winter, Herbst, Nadelbäume'],
+          ['done', 'Wetter: Regen, Schnee, Nebel, Sturm, Gewitter'],
+          ['done', 'Grafik-Voreinstellungen'],
+          ['active', 'Echtes Linz-AG-Stadtbusmodell'],
+          ['planned', 'Geschäftsfronten im Erdgeschoß, Brücken, Tunnel, Ampeln'],
+        ],
+      },
+      {
+        id: '2',
+        name: 'Fahrphysik und Bus',
+        state: 'active',
+        summary: 'Ein Bus, der sich wie ein Bus anfühlt.',
+        items: [
+          ['done', 'Eigene Fahrphysik in C++'],
+          ['active', 'Bus-Paketformat mit Lua-Skripten in einer Sandbox'],
+          ['planned', 'Antriebsstrang: Motorkennfeld, Wandlergetriebe, Retarder'],
+          ['planned', 'Druckluftbremse mit realistischer Verzögerung'],
+          ['planned', 'Klang und Innenraum'],
+        ],
+      },
+      {
+        id: '3',
+        name: 'Bus- und Fahrplansimulation',
+        state: 'planned',
+        summary: 'Haltestellen, Fahrgäste und echte Fahrpläne.',
+        items: [
+          ['planned', 'Haltestellen und Fahrgäste'],
+          ['planned', 'Fahrpläne über GTFS, Umläufe, Pünktlichkeit'],
+          ['planned', 'Zweite Linie: 33 Riesenhof – Pleschinger See'],
+          ['planned', 'KI-Verkehr und Leitstelle'],
+        ],
+      },
+      {
+        id: '4',
+        name: 'Das große Ganze',
+        state: 'planned',
+        summary: 'Was aus dem Spiel eine Plattform macht.',
+        items: [
+          ['planned', 'Mod-Browser mit zentralem Mod-Index'],
+          ['planned', 'Mehrspielermodus'],
+          ['planned', 'Linzer O-Bus und Elektrobusse'],
+          ['planned', 'Welt-Editor, Online-Wetter, weitere Städte'],
+        ],
+      },
+    ]
+  : [
+      {
+        id: '1',
+        name: 'Looks',
+        state: 'active',
+        summary: 'Linz should look right before the simulation goes deep.',
+        items: [
+          ['done', 'Line 38 from OpenStreetMap and a 1 m terrain model'],
+          ['done', 'Real sun position, date and time'],
+          ['done', 'Facade windows without flicker, ground and road verges'],
+          ['done', 'Trees through the seasons: winter, autumn, conifers'],
+          ['done', 'Weather: rain, snow, fog, storm, thunderstorm'],
+          ['done', 'Graphics presets'],
+          ['active', 'Real Linz AG city bus model'],
+          ['planned', 'Shop fronts, bridges, tunnels, traffic lights'],
+        ],
+      },
+      {
+        id: '2',
+        name: 'Driving physics and the bus',
+        state: 'active',
+        summary: 'A bus that feels like a bus.',
+        items: [
+          ['done', 'Own driving physics in C++'],
+          ['active', 'Bus package format with sandboxed Lua scripts'],
+          ['planned', 'Drivetrain: engine map, torque-converter gearbox, retarder'],
+          ['planned', 'Compressed-air brake with realistic delay'],
+          ['planned', 'Sound and interior'],
+        ],
+      },
+      {
+        id: '3',
+        name: 'Bus and timetable simulation',
+        state: 'planned',
+        summary: 'Stops, passengers and real timetables.',
+        items: [
+          ['planned', 'Stops and passengers'],
+          ['planned', 'Timetables via GTFS, vehicle blocks, punctuality'],
+          ['planned', 'Second line: 33 Riesenhof – Pleschinger See'],
+          ['planned', 'AI traffic and dispatch centre'],
+        ],
+      },
+      {
+        id: '4',
+        name: 'The bigger picture',
+        state: 'planned',
+        summary: 'What turns the game into a platform.',
+        items: [
+          ['planned', 'Mod browser with a central mod index'],
+          ['planned', 'Multiplayer'],
+          ['planned', 'Linz trolleybus and electric buses'],
+          ['planned', 'World editor, online weather, more cities'],
+        ],
+      },
+    ];
+
+const world: Stop = de
+  ? {
+      id: 'W',
+      name: 'Weltkarte',
+      state: 'active',
+      summary: 'Läuft parallel zu allen Phasen: aus offenen Daten wird eine einzige, weltweite Karte.',
+      items: [
+        ['done', 'Importer: OpenStreetMap und Geländemodell zu Kacheln (Linz)'],
+        ['done', 'Kreuzungsflächen aus dem Straßennetz'],
+        ['active', 'Weltweites Kachelraster und Kachelinhalt (ADR 0012, 0014 – Entwurf)'],
+        ['active', 'Auslieferung über Cloudflare R2 (ADR 0016 – Entwurf)'],
+        ['planned', 'Overlay-Repository für Korrekturen und Wahrzeichen'],
+        ['planned', 'Regionale Stilregeln und Asset-Pakete, Regionen über Linz hinaus'],
+      ],
+    }
+  : {
+      id: 'W',
+      name: 'World map',
+      state: 'active',
+      summary: 'Runs alongside all phases: one single worldwide map made from open data.',
+      items: [
+        ['done', 'Importer: OpenStreetMap and terrain model to tiles (Linz)'],
+        ['done', 'Junction surfaces from the road network'],
+        ['active', 'Global tile grid and tile content (ADR 0012, 0014 – draft)'],
+        ['active', 'Delivery via Cloudflare R2 (ADR 0016 – draft)'],
+        ['planned', 'Overlay repository for corrections and landmarks'],
+        ['planned', 'Regional style rules and asset packs, regions beyond Linz'],
+      ],
+    };
+---
+
+<Base lang={lang} title="Roadmap">
+  <h1>Roadmap</h1>
+  <p class="lead">
+    {
+      de
+        ? 'Die Arbeit folgt einer Linie mit vier Haltestellen. Die Weltkarte fährt als eigene Linie parallel mit.'
+        : 'The work follows one line with four stops. The world map runs alongside as a line of its own.'
+    }
+  </p>
+
+  <div class="network">
+    <ol class="route main" aria-label={de ? 'Phasen' : 'Phases'}>
+      {
+        phases.map((p) => (
+          <li class={`stop ${p.state}`}>
+            <h2>
+              <span class="line-badge">{p.id}</span> {p.name}
+              <span class="state">{stateLabel[p.state]}</span>
+            </h2>
+            <p>{p.summary}</p>
+            <ul class="items">
+              {p.items.map(([s, text]) => (
+                <li class={s}>
+                  <span class="visually-hidden">{stateLabel[s]}: </span>
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))
+      }
+    </ol>
+    <div class="route side">
+      <div class={`stop ${world.state}`}>
+        <h2>
+          <span class="line-badge world">{world.id}</span> {world.name}
+          <span class="state">{stateLabel[world.state]}</span>
+        </h2>
+        <p>{world.summary}</p>
+        <ul class="items">
+          {
+            world.items.map(([s, text]) => (
+              <li class={s}>
+                <span class="visually-hidden">{stateLabel[s]}: </span>
+                {text}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend" aria-hidden="true">
+    <span class="done">{stateLabel.done}</span>
+    <span class="active">{stateLabel.active}</span>
+    <span class="planned">{stateLabel.planned}</span>
+  </div>
+  <p>
+    <a href={localePath(lang, '/changelog/')}>{de ? 'Was zuletzt fertig wurde' : 'What was finished recently'}</a>
+  </p>
+</Base>
+
+<style>
+  .network {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 2rem 3rem;
+    align-items: start;
+    margin-top: 2rem;
+  }
+  @media (max-width: 52rem) {
+    .network {
+      grid-template-columns: 1fr;
+    }
+  }
+  .route {
+    --line: var(--stop-green);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .route.side {
+    --line: #1f6fb2;
+    position: sticky;
+    top: 1rem;
+  }
+  /* The line itself: a thick coloured band running through the stops */
+  .stop {
+    position: relative;
+    padding: 0 0 2.2rem 2.6rem;
+  }
+  .stop::before {
+    content: '';
+    position: absolute;
+    left: 0.55rem;
+    top: 0.9rem;
+    bottom: -0.9rem;
+    width: 8px;
+    background: var(--line);
+  }
+  .route.main .stop:last-child::before,
+  .route.side .stop::before {
+    bottom: 1rem;
+  }
+  .stop.planned::before {
+    background: repeating-linear-gradient(var(--line) 0 10px, transparent 10px 18px);
+  }
+  /* Stop marker: white disc with a line-coloured rim, filled once reached */
+  .stop::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.25rem;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 5px solid var(--line);
+  }
+  .stop.active::after {
+    background: var(--stop-yellow);
+  }
+  .stop.done::after {
+    background: var(--line);
+  }
+  .stop h2 {
+    margin: 0 0 0.3rem;
+    font-size: 1.56rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+  .line-badge.world {
+    background: #1f6fb2;
+  }
+  .state {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+    border: 1px solid var(--rule);
+    border-radius: 99px;
+    padding: 0 0.6em;
+  }
+  .items {
+    list-style: none;
+    padding: 0;
+  }
+  .items li {
+    position: relative;
+    padding-left: 1.5rem;
+    margin-bottom: 0.25rem;
+  }
+  .items li::before,
+  .legend span::before {
+    content: '';
+    position: absolute;
+    left: 0.2rem;
+    top: 0.5em;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    border: 2px solid var(--stop-green);
+  }
+  .items li.done::before,
+  .legend .done::before {
+    background: var(--stop-green);
+  }
+  .items li.active::before,
+  .legend .active::before {
+    background: var(--stop-yellow);
+  }
+  .items li.planned,
+  .legend .planned {
+    color: var(--muted);
+  }
+  .legend {
+    display: flex;
+    gap: 1.5rem;
+    font-size: 0.9rem;
+    margin: 1rem 0;
+  }
+  .legend span {
+    position: relative;
+    padding-left: 1.3rem;
+  }
+  .legend span::before {
+    left: 0;
+    top: 0.35em;
+  }
+</style>

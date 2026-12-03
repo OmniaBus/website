@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ASTRO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      # Conditional GitHub API requests (ETag) and the last good data survive between runs.
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: site-data-${{ github.run_id }}
+          restore-keys: site-data-
+      - run: npm ci
+      - run: npm test
+      - name: Build (fetches docs, changelog, mod index, CDN status)
+        run: npm run build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Check internal links and anchors
+        run: npm run check-links
+      - name: Check external links (informational)
+        run: npm run check-links:external
+        continue-on-error: true
+      - name: Build without network (fallback path must work)
+        run: |
+          mv .cache/data "$RUNNER_TEMP/site-data"
+          npm run build:offline
+          npm run check-links
+          rm -rf .cache/data
+          mv "$RUNNER_TEMP/site-data" .cache/data

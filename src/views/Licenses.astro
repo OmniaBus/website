@@ -1,0 +1,117 @@
+---
+import Base from '../layouts/Base.astro';
+import type { Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+const gh = 'https://github.com/OmniaBus/omniabus/blob/main';
+---
+
+<Base lang={lang} title={de ? 'Lizenzen und Quellen' : 'Licences and attribution'}>
+  <div class="prose">
+    <h1>{de ? 'Lizenzen und Quellen' : 'Licences and attribution'}</h1>
+    <p class="lead">
+      {
+        de
+          ? 'OmniaBus ist durchgehend offen. Hier steht, unter welchen Bedingungen Code, Inhalte und Daten genutzt werden dürfen – und wem wir die Daten verdanken.'
+          : 'OmniaBus is open throughout. This page lists the terms under which code, content and data may be used – and whom we owe the data to.'
+      }
+    </p>
+
+    <h2>{de ? 'Spiel und Importer' : 'Game and importer'}</h2>
+    <p>
+      {de ? 'Der Quellcode steht unter der ' : 'The source code is licensed under the '}
+      <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License 3.0 or later</a>
+      {de ? ' (GPL-3.0-or-later).' : ' (GPL-3.0-or-later).'}
+    </p>
+    <p>
+      {
+        de
+          ? 'Eine Mod-Ausnahme nach § 7 der GPL erlaubt Mods, die über die Mod-Schnittstellen geladen werden, jede beliebige Lizenz: '
+          : 'A mod exception under section 7 of the GPL lets mods loaded through the mod interfaces use any licence: '
+      }
+      <a href={`${gh}/LICENSE-MOD-EXCEPTION.md`}>LICENSE-MOD-EXCEPTION.md</a>.
+      {de ? ' Hintergrund: ' : ' Background: '}
+      <a href={`${gh}/docs/decisions/0010-licensing.md`}>ADR 0010</a>.
+    </p>
+    <ul>
+      <li>{de ? 'Eigene Spiel-Assets (Modelle, Grafiken): CC BY-SA 4.0' : 'Own game assets (models, graphics): CC BY-SA 4.0'}</li>
+      <li>{de ? 'Mod-Vorlagen und Beispiele in der Doku: CC0 oder MIT' : 'Mod templates and documentation examples: CC0 or MIT'}</li>
+      <li>
+        {
+          de
+            ? 'In den Mod-Index kommen nur Lizenzen, die Weitergabe und Veränderung erlauben (OSI-Lizenzen für Code; CC0, CC BY, CC BY-SA für Assets; ODbL für OSM-Daten) – keine NC- oder ND-Lizenzen.'
+            : 'The mod index accepts only licences that allow redistribution and modification (OSI licences for code; CC0, CC BY, CC BY-SA for assets; ODbL for OSM data) – no NC or ND licences.'
+        }
+      </li>
+    </ul>
+
+    <h2>{de ? 'Kartendaten' : 'Map data'}</h2>
+    <p>
+      {de ? 'Straßen, Gebäude, Haltestellen und Linien: ' : 'Roads, buildings, stops and routes: '}
+      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+      {de ? ', verfügbar unter der ' : ', available under the '}
+      <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL) 1.0</a>.
+      {
+        de
+          ? ' Aus OpenStreetMap abgeleitete Kartendaten von OmniaBus bleiben ebenfalls unter der ODbL offen.'
+          : ' Map data that OmniaBus derives from OpenStreetMap stays open under the ODbL as well.'
+      }
+    </p>
+    <p>
+      {de ? 'Gelände (Österreich): ' : 'Terrain (Austria): '}
+      <span lang="de">Datenquelle: BEV – Bundesamt für Eich- und Vermessungswesen, ALS DTM Höhenraster 1m</span>,
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+    </p>
+    <p>
+      {
+        de
+          ? 'Für Gebiete ohne solche Daten ist das Copernicus-Höhenmodell GLO-30 vorgesehen, für Luftbilder basemap.at (CC BY 4.0). Die jeweilige Quellenangabe wird mit den Kartendaten ausgeliefert.'
+          : 'For areas without such data the Copernicus GLO-30 elevation model is planned, for aerial imagery basemap.at (CC BY 4.0). Each source’s attribution ships with the map data.'
+      }
+    </p>
+
+    <h2>{de ? 'Texturen' : 'Textures'}</h2>
+    <p>
+      {de ? 'Allgemeine Texturen (Asphalt, Putz, Dachziegel, Gras …) stammen von ' : 'Generic textures (asphalt, plaster, roof tiles, grass …) come from '}
+      <a href="https://ambientcg.com/">ambientCG</a>
+      {de ? ' und ' : ' and '}
+      <a href="https://polyhaven.com/">Poly Haven</a>
+      {de ? ' und stehen unter CC0. Die vollständige Liste: ' : ' and are CC0. The full list: '}
+      <a href={`${gh}/game/assets/textures/CREDITS.md`}>CREDITS.md</a>.
+    </p>
+
+    <h2>{de ? 'Diese Website' : 'This website'}</h2>
+    <ul>
+      <li>
+        {de ? 'Quelltext: ' : 'Code: '}
+        <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0-or-later</a>
+        {de ? ', zu finden unter ' : ', available at '}
+        <a href="https://github.com/OmniaBus/website">OmniaBus/website</a>.
+      </li>
+      <li>
+        {de ? 'Inhalte: ' : 'Content: '}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
+        {de ? ', sofern nicht anders angegeben.' : ' unless noted otherwise.'}
+      </li>
+      <li>
+        {de ? 'Schriften: ' : 'Typefaces: '}
+        <a href="https://overpassfont.org/">Overpass und Overpass Mono</a>
+        {de ? ' (Delve Withrington, Red Hat), SIL Open Font License 1.1, direkt von dieser Domain geladen.' : ' (Delve Withrington, Red Hat), SIL Open Font License 1.1, served from this domain.'}
+      </li>
+      <li>
+        {de ? 'Gebaut mit ' : 'Built with '}<a href="https://astro.build/">Astro</a> (MIT).
+      </li>
+      <li>
+        {
+          de
+            ? 'Datenschutz: keine Cookies, kein Tracking, keine Inhalte von Drittanbietern. Die Wahl des Farbschemas wird nur im eigenen Browser (localStorage) gespeichert.'
+            : 'Privacy: no cookies, no tracking, no third-party content. Your colour-scheme choice is stored only in your own browser (localStorage).'
+        }
+      </li>
+    </ul>
+  </div>
+</Base>

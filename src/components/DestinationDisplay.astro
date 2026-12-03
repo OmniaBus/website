@@ -1,0 +1,64 @@
+---
+// The front destination display of a city bus: line number + destination in amber LEDs.
+interface Props {
+  line: string;
+  destination: string;
+  via?: string;
+}
+const { line, destination, via } = Astro.props;
+---
+
+<div class="display" role="img" aria-label={`${line} ${destination}${via ? `, ${via}` : ''}`}>
+  <span class="line" aria-hidden="true">{line}</span>
+  <span class="dest" aria-hidden="true">
+    <span class="to">{destination}</span>
+    {via && <span class="via">{via}</span>}
+  </span>
+</div>
+
+<style>
+  .display {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: clamp(1rem, 3vw, 2.2rem);
+    background: var(--display-bg);
+    border: 6px solid #2b2f31;
+    border-radius: 6px;
+    padding: clamp(0.8rem, 2vw, 1.3rem) clamp(1rem, 3vw, 2rem);
+    color: var(--display-led);
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-shadow: 0 0 6px color-mix(in srgb, var(--display-led) 55%, transparent);
+    overflow: hidden;
+  }
+  /* LED matrix: a fine grid of dark gaps laid over the glowing text */
+  .display::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, transparent 55%, var(--display-bg) 60%);
+    background-size: 4px 4px;
+    pointer-events: none;
+  }
+  .line {
+    font-size: clamp(2.6rem, 2rem + 4vw, 5rem);
+    line-height: 1;
+    letter-spacing: 0.02em;
+  }
+  .dest {
+    display: grid;
+    min-width: 0;
+  }
+  .to {
+    font-size: clamp(1.5rem, 1.1rem + 2.4vw, 3rem);
+    line-height: 1.05;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
+  }
+  .via {
+    font-size: clamp(0.85rem, 0.7rem + 0.8vw, 1.25rem);
+    opacity: 0.9;
+  }
+</style>
