@@ -230,6 +230,10 @@ const json = (value, status = 200, headers = {}) =>
 test('doc titles and anchors follow GitHub', () => {
   const r = renderDoc('# Tile `format_version` [v0](x.md)\n\n## Main\n\n## A  B: c_d', 'a.md', new Set());
   assert.equal(r.title, 'Tile format_version v0');
+  assert.equal(r.titleId, 'tile-format_version-v0', 'the title keeps its GitHub anchor');
+  const dup = renderDoc('# Context\n\n## Context', 'a.md', new Set());
+  assert.equal(dup.titleId, 'context');
+  assert.ok(dup.html.includes('id="context-1"'), 'a later heading does not reuse the title id');
   assert.ok(r.html.includes('id="main"'), 'a heading named Main keeps its GitHub anchor');
   assert.ok(r.html.includes('id="a--b-c_d"'), 'every space becomes a dash, underscores stay');
   const slugs = new Set(['decisions/javascript:alert(1)']);

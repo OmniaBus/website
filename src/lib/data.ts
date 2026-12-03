@@ -25,6 +25,7 @@ export interface Doc {
   slug: string;
   section: 'decisions' | 'formats' | 'general';
   title: string;
+  titleId: string | null;
   status: string | null;
   date: string | null;
   html: string;

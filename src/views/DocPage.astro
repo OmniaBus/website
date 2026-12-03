@@ -16,7 +16,7 @@ const de = lang === 'de';
     <a href={localePath(lang, '/docs/')}>{de ? 'Dokumentation' : 'Documentation'}</a>
   </nav>
   <article class="prose doc" lang="en">
-    <h1>{doc.title}</h1>
+    <h1 id={doc.titleId ?? undefined}>{doc.title}</h1>
     <Fragment set:html={doc.html} />
   </article>
   <p class="source">

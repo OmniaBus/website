@@ -111,6 +111,7 @@ export function rewriteHref(href, fromRel, docSlugs, { image = false } = {}) {
 export function renderDoc(markdown, relPath, docSlugs) {
   const usedIds = new Set(RESERVED_IDS);
   let title = null;
+  let titleId = null;
   const marked = new Marked({ gfm: true });
   marked.use({
     renderer: {
@@ -121,7 +122,11 @@ export function renderDoc(markdown, relPath, docSlugs) {
         const inner = this.parser.parseInline(tokens);
         const plain = plainText(tokens).trim();
         if (depth === 1 && title === null) {
+          // Rendered by the page as <h1 id={titleId}>, so links to the GitHub anchor still work.
           title = plain;
+          titleId = headingId(plain) || 'top';
+          if (usedIds.has(titleId)) titleId = `${titleId}-title`;
+          usedIds.add(titleId);
           return '';
         }
         const base = headingId(plain) || 'section';
@@ -149,7 +154,7 @@ export function renderDoc(markdown, relPath, docSlugs) {
   const html = marked.parse(markdown);
   const status = /^\s*[-*]\s*\*\*Status:\*\*\s*(.+)$/im.exec(markdown)?.[1]?.trim() ?? null;
   const date = /^\s*[-*]\s*\*\*Date:\*\*\s*(.+)$/im.exec(markdown)?.[1]?.trim() ?? null;
-  return { title: title ?? slugFor(relPath), status, date, html };
+  return { title: title ?? slugFor(relPath), titleId, status, date, html };
 }
 
 function sectionOf(slug) {
