@@ -36,7 +36,7 @@ jobs:
           restore-keys: site-data-
       - run: npm ci
       - run: npm test
-      - name: Build (fetches docs, changelog, mod index, CDN status)
+      - name: Build (fetches docs and changelog)
         run: npm run build
         env:
           GITHUB_TOKEN: ${{ github.token }}

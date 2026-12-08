@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import type { Lang } from '../lib/i18n';
+import { localePath, type Lang } from '../lib/i18n';
 
 interface Props {
   lang: Lang;
@@ -65,13 +65,17 @@ const gh = 'https://github.com/OmniaBus/omniabus/blob/main';
       {de ? 'Gelände (Österreich): ' : 'Terrain (Austria): '}
       <span lang="de">Datenquelle: BEV – Bundesamt für Eich- und Vermessungswesen, ALS DTM Höhenraster 1m</span>,
       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      {de ? ' Geoid: ' : ' Geoid: '}
+      <span lang="de">BEV – Bundesamt für Eich- und Vermessungswesen, GEOID_GRS80_Oesterreich</span>,
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
     </p>
     <p>
       {
         de
-          ? 'Für Gebiete ohne solche Daten ist das Copernicus-Höhenmodell GLO-30 vorgesehen, für Luftbilder basemap.at (CC BY 4.0). Die jeweilige Quellenangabe wird mit den Kartendaten ausgeliefert.'
-          : 'For areas without such data the Copernicus GLO-30 elevation model is planned, for aerial imagery basemap.at (CC BY 4.0). Each source’s attribution ships with the map data.'
+          ? 'Für Gebiete ohne solche Daten ist das Copernicus-Höhenmodell GLO-30 vorgesehen. Die Quellenangaben werden mit den Kartendaten über das CDN ausgeliefert; die aktuelle Liste steht auf der '
+          : 'For areas without such data the Copernicus GLO-30 elevation model is planned. The attributions ship with the map data on the CDN; the current list is on the '
       }
+      <a href={localePath(lang, '/map/')}>{de ? 'Weltkarte' : 'world map'}</a>.
     </p>
 
     <h2>{de ? 'Texturen' : 'Textures'}</h2>
@@ -103,13 +107,16 @@ const gh = 'https://github.com/OmniaBus/omniabus/blob/main';
         {de ? ' (Delve Withrington, Red Hat), SIL Open Font License 1.1, direkt von dieser Domain geladen.' : ' (Delve Withrington, Red Hat), SIL Open Font License 1.1, served from this domain.'}
       </li>
       <li>
-        {de ? 'Gebaut mit ' : 'Built with '}<a href="https://astro.build/">Astro</a> (MIT).
+        {de ? 'Gebaut mit ' : 'Built with '}<a href="https://astro.build/">Astro</a> (MIT)
+        {de ? '; die Weltkarte nutzt ' : '; the world map uses '}<a href="https://leafletjs.com/">Leaflet</a> (BSD-2-Clause)
+        {de ? ' und ' : ' and '}<a href="https://github.com/101arrowz/fzstd">fzstd</a> (MIT)
+        {de ? ' – ' : ' – '}<a href="/licenses/third-party.txt">{de ? 'Lizenztexte' : 'licence texts'}</a>.
       </li>
       <li>
         {
           de
-            ? 'Datenschutz: keine Cookies, kein Tracking, keine Inhalte von Drittanbietern. Die Wahl des Farbschemas wird nur im eigenen Browser (localStorage) gespeichert.'
-            : 'Privacy: no cookies, no tracking, no third-party content. Your colour-scheme choice is stored only in your own browser (localStorage).'
+            ? 'Datenschutz: keine Cookies, kein Tracking. Die Wahl des Farbschemas wird nur im eigenen Browser (localStorage) gespeichert. Mod-Liste und Kartenstand lädt der Browser von cdn-mods.omniabus.org und cdn.omniabus.org. Einzige fremde Quelle: Die Weltkarte zeigt die Standardkarte von tile.openstreetmap.org (OpenStreetMap Foundation), deren Kartenbilder der Browser dort direkt abruft.'
+            : 'Privacy: no cookies, no tracking. Your colour-scheme choice is stored only in your own browser (localStorage). The browser loads the mod list and the map status from cdn-mods.omniabus.org and cdn.omniabus.org. The only third party: the world map shows the standard map of tile.openstreetmap.org (OpenStreetMap Foundation), whose map images the browser fetches from there.'
         }
       </li>
     </ul>

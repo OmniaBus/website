@@ -74,15 +74,6 @@ export async function fetchBytes(url, { timeoutMs = 15000, maxBytes = 5 * 1024 *
   return { status: res.status, headers: res.headers, body: Buffer.concat(chunks) };
 }
 
-export async function fetchJson(url, options) {
-  const { body } = await fetchBytes(url, options);
-  try {
-    return JSON.parse(body.toString('utf8'));
-  } catch (err) {
-    throw new FetchError(`${url}: invalid JSON (${err.message})`);
-  }
-}
-
 export function sha256Hex(buf) {
   return createHash('sha256').update(buf).digest('hex');
 }

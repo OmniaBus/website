@@ -1,26 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
-import DataNotice from '../components/DataNotice.astro';
-import { mods } from '../lib/data';
-import { formatDate, localePath, type Lang } from '../lib/i18n';
+import { MOD_INDEX_URL } from '../scripts/cdn.js';
+import { type Lang } from '../lib/i18n';
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
 const de = lang === 'de';
-const src = mods();
-const index = src.data;
-const packages = index?.packages ?? [];
-// Three empty states: index not live (404), index live but without packages, load error.
-const liveButEmpty = src.status !== 'unavailable';
-const loadError = src.status === 'unavailable' && src.reason !== 'not-published';
-const typeLabel = (type: string | null, kind: string | null) => {
-  if (type === 'vehicle' && kind === 'bus') return de ? 'Bus' : 'Bus';
-  if (type === 'vehicle') return de ? 'Fahrzeug' : 'Vehicle';
-  if (type === 'asset-pack') return de ? 'Asset-Paket' : 'Asset pack';
-  return type ?? '–';
-};
 ---
 
 <Base lang={lang} title="Mods">
@@ -32,90 +19,57 @@ const typeLabel = (type: string | null, kind: string | null) => {
         : 'Buses and other packages from the community. Every mod lives in its authors’ own repository; the central mod index lists checked versions under an open licence.'
     }
   </p>
-  <DataNotice lang={lang} status={src.status} fetchedAt={src.fetchedAt} />
-  {
-    packages.length === 0 ? (
-      <div class="empty prose">
-        {loadError ? (
-          <>
-            <h2>{de ? 'Mod-Liste konnte nicht geladen werden' : 'The mod list could not be loaded'}</h2>
-            <p>
-              {de
-                ? 'Beim Bau dieser Seite war der Mod-Index nicht lesbar. Die Seite wird regelmäßig neu gebaut; bis dahin zeigt der Mod-Browser im Spiel die aktuelle Liste.'
-                : 'The mod index could not be read when this page was built. The site is rebuilt regularly; meanwhile the in-game mod browser shows the current list.'}
-            </p>
-          </>
-        ) : liveButEmpty ? (
-          <>
-            <h2>{de ? 'Noch keine Mods veröffentlicht' : 'No mods published yet'}</h2>
-            <p>
-              {de
-                ? 'Der Mod-Index ist in Betrieb, enthält aber noch keine Pakete. Neue Pakete erscheinen hier nach dem nächsten Bau der Seite.'
-                : 'The mod index is live but does not list any packages yet. New packages appear here after the next build of this site.'}
-            </p>
-          </>
-        ) : (
-          <>
-            <h2>{de ? 'Noch keine Mods veröffentlicht' : 'No mods published yet'}</h2>
-            <p>
-              {de
-                ? 'Der Mod-Index ist noch nicht in Betrieb. Sobald die ersten Pakete aufgenommen sind, erscheinen sie hier automatisch.'
-                : 'The mod index is not live yet. As soon as the first packages are accepted, they show up here automatically.'}
-            </p>
-          </>
-        )}
-        <p>
-          {de ? 'Wie Pakete und Index funktionieren, beschreibt ' : 'How packages and the index work is described in '}
-          <a href="https://github.com/OmniaBus/omniabus/pull/10">ADR 0015</a>
-          {de ? ' (Entwurf). Die festgelegten Entscheidungen stehen in der ' : ' (draft). Settled decisions are in the '}
-          <a href={localePath(lang, '/docs/')}>{de ? 'Dokumentation' : 'documentation'}</a>.
-        </p>
-      </div>
-    ) : (
-      <>
-        <p class="meta">
-          <span>
-            {de ? 'Index-Stand' : 'Index generated'}: {formatDate(index?.generated, lang, true)}
-          </span>
-          <span>
-            {packages.length} {de ? (packages.length === 1 ? 'Paket' : 'Pakete') : packages.length === 1 ? 'package' : 'packages'}
-          </span>
-        </p>
-        <ul class="mods">
-          {packages.map((p) => (
-            <li>
-              <h2>
-                {p.homepage ? <a href={p.homepage} rel="noopener nofollow ugc">{p.name}</a> : p.name}
-                <span class="ver">{p.version}</span>
-              </h2>
-              <p class="tags">
-                <span>{typeLabel(p.type, p.kind)}</span>
-                {p.license && <span>{p.license}</span>}
-                {p.gameVersion && <span>{de ? 'Spielversion' : 'Game version'} {p.gameVersion}</span>}
-              </p>
-              {p.description && <p class="desc">{p.description}</p>}
-              <p class="by">
-                {de ? 'von' : 'by'} {p.authors.join(', ') || '–'} <code>{p.id}</code>
-              </p>
-            </li>
-          ))}
-        </ul>
-      </>
-    )
-  }
+  <div class="prose">
+    <p>
+      {
+        de
+          ? 'Installiert werden Mods direkt im Spiel unter „Mods“: herunterladen, aktualisieren, entfernen. Mitgeliefert wird nur der Standardbus; der Linz-AG-Stadtbus ist die erste Mod.'
+          : 'Mods are installed in the game under “Mods”: download, update, remove. Only the default bus ships with the game; the Linz AG city bus is the first mod.'
+      }
+    </p>
+  </div>
+
+  <div id="mods" data-index-url={MOD_INDEX_URL} aria-live="polite">
+    <noscript>
+      <p class="notice">
+        {de ? 'Die Mod-Liste wird im Browser geladen und braucht JavaScript. Der Index selbst: ' : 'The mod list is loaded in the browser and needs JavaScript. The index itself: '}
+        <a href={MOD_INDEX_URL}>{MOD_INDEX_URL}</a>
+      </p>
+    </noscript>
+  </div>
+
+  <section class="prose" aria-labelledby="publish">
+    <h2 id="publish">{de ? 'Eine Mod veröffentlichen' : 'Publishing a mod'}</h2>
+    <p>
+      {
+        de
+          ? 'Eine Mod ist ein Paket aus glTF-Modell, Definitionsdateien (TOML) und Lua-Skripten in einer Sandbox. Neue Versionen kommen per Pull Request in den Mod-Index; die CI prüft, ob das Paket lädt. Aufgenommen werden nur Pakete unter freien Lizenzen, die Weitergabe und Änderung erlauben.'
+          : 'A mod is a package of a glTF model, definition files (TOML) and sandboxed Lua scripts. New versions enter the mod index by pull request; CI checks that the package loads. Only packages under open licences that allow redistribution and changes are accepted.'
+      }
+    </p>
+    <ul>
+      <li><a href="https://github.com/OmniaBus/mod-index">{de ? 'Mod-Index auf GitHub' : 'Mod index on GitHub'}</a></li>
+      <li><a href="https://github.com/OmniaBus/bus-linz-ag">{de ? 'Beispiel: der Linz-AG-Bus' : 'Example: the Linz AG bus'}</a></li>
+      <li>
+        <a href="https://github.com/OmniaBus/omniabus/blob/main/docs/decisions/0015-package-format-and-mod-index.md">ADR 0015</a>
+        {de ? ' (Paketformat und Mod-Index), ' : ' (package format and mod index), '}
+        <a href="https://github.com/OmniaBus/omniabus/blob/main/docs/decisions/0013-bus-package-format.md">ADR 0013</a>
+        {de ? ' (Busformat)' : ' (bus format)'}
+      </li>
+    </ul>
+  </section>
 </Base>
 
-<style>
-  .empty {
-    border: 2px dashed var(--rule);
-    border-radius: 6px;
-    padding: 0.5rem 1.5rem 0.5rem;
-    margin-top: 2rem;
+<script>
+  import { initModsPage } from '../scripts/mods-page.js';
+  initModsPage();
+</script>
+
+<style is:global>
+  #mods .status {
+    color: var(--muted);
   }
-  .empty h2 {
-    margin-top: 0.8em;
-  }
-  .meta {
+  #mods .meta {
     display: flex;
     flex-wrap: wrap;
     gap: 0.3rem 2rem;
@@ -126,7 +80,7 @@ const typeLabel = (type: string | null, kind: string | null) => {
     padding: 0;
     max-width: var(--measure);
   }
-  .mods li {
+  .mods > li {
     border-top: 1px solid var(--rule);
     padding: 1rem 0;
   }
@@ -134,32 +88,41 @@ const typeLabel = (type: string | null, kind: string | null) => {
     margin: 0 0 0.3rem;
     font-size: 1.4rem;
     display: flex;
-    gap: 0.6rem;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.6rem;
     align-items: baseline;
   }
-  .ver {
+  .mods .ver {
     font-size: 0.95rem;
     color: var(--muted);
     font-weight: 600;
   }
-  .tags {
+  .mods .tags {
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
     margin-bottom: 0.4rem;
+    padding: 0;
+    list-style: none;
   }
-  .tags span {
+  .mods .tags li {
     font-size: 0.85rem;
     border: 1px solid var(--rule);
     border-radius: 99px;
     padding: 0 0.6em;
   }
-  .desc {
+  .mods .desc {
     white-space: pre-line;
   }
-  .by {
+  .mods .by {
     color: var(--muted);
     font-size: 0.92rem;
     overflow-wrap: anywhere;
+  }
+  .mods .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.5rem;
+    margin: 0;
   }
 </style>

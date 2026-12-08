@@ -32,39 +32,6 @@ export interface Doc {
   source: string;
 }
 
-export interface ModPackage {
-  id: string;
-  name: string;
-  version: string;
-  type: string | null;
-  kind: string | null;
-  license: string | null;
-  authors: string[];
-  description: string | null;
-  homepage: string | null;
-  gameVersion: string | null;
-  versions: number;
-}
-
-export interface Region {
-  key: string;
-  z: number;
-  x: number;
-  y: number;
-  size: number | null;
-  bounds: { west: number; east: number; north: number; south: number };
-}
-
-export interface WorldChannel {
-  major: string;
-  release: number | null;
-  generated: string | null;
-  releaseIndexSha256: string;
-  mirrors: number;
-  regions: Region[];
-  packs: number;
-}
-
 const cache = new Map<string, Source<unknown>>();
 
 export function load<T>(name: string): Source<T> {
@@ -82,8 +49,5 @@ export function load<T>(name: string): Source<T> {
 
 export const changelog = () => load<ChangelogEntry[]>('changelog');
 export const docs = () => load<{ commit: string; docs: Doc[] }>('docs');
-export const mods = () =>
-  load<{ url: string; indexVersion: string; release: number | null; generated: string | null; packages: ModPackage[] }>('mods');
-export const world = () => load<{ base: string; channels: WorldChannel[] }>('world');
-export const screenshots = () => load<{ file: string; caption: string }[]>('screenshots');
+export const screenshots = () => load<{ file: string; caption: { de: string; en: string } }[]>('screenshots');
 export const build = () => load<{ builtAt: string }>('build');
