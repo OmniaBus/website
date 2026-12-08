@@ -2,7 +2,7 @@
 // cdn.omniabus.org (ADR 0019), all loaded in the browser on every visit.
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { buildDate, lineCoverage, searchLines, tileBounds } from './cdn.js';
+import { buildDate, lineCoverage, searchCountries, searchLines, tileBounds } from './cdn.js';
 import { loadCatalogueCountry, loadCatalogueIndex, loadWorld } from './cdn-fetch.js';
 import { el, formatBytes, formatDate, formatNumber, lang, showLoadError } from './ui.js';
 
@@ -261,8 +261,11 @@ export function initMapPage() {
   // --- line catalogue ----------------------------------------------------------------------
   function catalogue() {
     if (!state.cataloguePromise) {
-      const countries = state.world.catalogue?.countries ?? [];
-      state.cataloguePromise = Promise.all(countries.map((c) => loadCatalogueCountry(c))).then((files) => {
+      const countries = searchCountries(state.world.catalogue?.countries ?? [], state.world.index.tiles);
+      // One failed country does not disable the search; it fails only when nothing loaded.
+      state.cataloguePromise = Promise.allSettled(countries.map((c) => loadCatalogueCountry(c))).then((results) => {
+        const files = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+        if (!files.length && results.length) throw results[0].reason;
         const byId = new Map();
         for (const f of files) for (const l of f.lines) if (!byId.has(l.id)) byId.set(l.id, l);
         state.catalogue = [...byId.values()];

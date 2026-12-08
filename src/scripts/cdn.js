@@ -322,3 +322,14 @@ export function lineCoverage(line, builtIds) {
   const drivable = line.variants.filter((v) => v.tiles.length > 0 && v.tiles.every((id) => builtIds.has(id))).length;
   return { total: all.size, built, drivable };
 }
+
+/**
+ * Catalogue countries worth downloading for the line search: those with built tiles (only their
+ * lines can be drivable). The worldwide catalogue (ADR 0017) would be far too big to load whole;
+ * without any built tile in a listed country, all countries are searched.
+ */
+export function searchCountries(countries, tiles) {
+  const built = new Set(tiles.flatMap((t) => t.cc));
+  const withTiles = countries.filter((c) => built.has(c.cc));
+  return withTiles.length ? withTiles : countries;
+}

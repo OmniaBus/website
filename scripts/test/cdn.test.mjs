@@ -15,6 +15,7 @@ import {
   parseModIndex,
   parseTileIndex,
   parseWorldHead,
+  searchCountries,
   searchLines,
   tileBounds,
 } from '../../src/scripts/cdn.js';
@@ -273,4 +274,12 @@ test('public/licenses/third-party.txt carries the licence texts of the bundled p
     assert.ok(notice.includes(`${pkg} ${version} `), `${pkg} ${version} named (regenerate the file after an update)`);
     assert.ok(notice.includes((await readFile(new URL('LICENSE', root), 'utf8')).trim()), `${pkg} licence text verbatim`);
   }
+});
+
+test('line search loads only the catalogue countries with built tiles', () => {
+  const c = (cc) => ({ cc });
+  const countries = [c('AT'), c('DE'), c('IT')];
+  assert.deepEqual(searchCountries(countries, [{ cc: ['AT'] }, { cc: ['AT', 'DE'] }]).map((x) => x.cc), ['AT', 'DE']);
+  assert.deepEqual(searchCountries(countries, [{ cc: ['ZZ'] }]).map((x) => x.cc), ['AT', 'DE', 'IT'], 'no match: search all');
+  assert.deepEqual(searchCountries([], [{ cc: ['AT'] }]), []);
 });
