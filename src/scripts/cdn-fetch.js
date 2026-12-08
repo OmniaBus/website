@@ -80,22 +80,30 @@ export async function loadWorld({ base = WORLD_BASE, headUrl = base === WORLD_BA
   const head = parseWorldHead(json(await getBytes(headUrl, { timeoutMs: 10000, maxBytes: 1024 * 1024, ...opts })));
   const indexBytes = await getVerified(tileIndexUrl(head.tiles.sha256, base), head.tiles, { timeoutMs: 30000, ...opts });
   const index = parseTileIndex(json(unzstd(indexBytes)));
-  // The catalogue list and the attribution are extras: the map still works without them.
-  const extra = async (r, url, parse) => {
-    if (!r) return null;
-    try {
-      return parse(json(await getVerified(url, r, opts)));
-    } catch {
-      return null;
-    }
-  };
-  const [catalogue, attribution] = await Promise.all([
-    extra(head.catalogue, head.catalogue && catalogueIndexUrl(head.catalogue.sha256, base), parseCatalogueIndex),
-    extra(head.attribution, head.attribution && attributionUrl(head.attribution.sha256, base), (a) =>
-      Array.isArray(a?.texts) ? a.texts.filter((t) => typeof t === 'string').map((t) => t.slice(0, 512)) : [],
-    ),
+  // The catalogue list and the attribution are extras: the map still works without them. A failed
+  // download is reported as such (catalogueFailed), not as "not published".
+  const [catalogue, attribution] = await Promise.allSettled([
+    loadCatalogueIndex(head, { base, ...opts }),
+    head.attribution
+      ? getVerified(attributionUrl(head.attribution.sha256, base), head.attribution, opts).then((b) => {
+          const a = json(b);
+          return Array.isArray(a?.texts) ? a.texts.filter((t) => typeof t === 'string').map((t) => t.slice(0, 512)) : [];
+        })
+      : [],
   ]);
-  return { head, index, catalogue, attribution: attribution ?? [] };
+  return {
+    head,
+    index,
+    catalogue: catalogue.status === 'fulfilled' ? catalogue.value : null,
+    catalogueFailed: catalogue.status === 'rejected',
+    attribution: attribution.status === 'fulfilled' ? attribution.value : [],
+  };
+}
+
+/** The catalogue country list named by the head; null when the head names none. */
+export async function loadCatalogueIndex(head, { base = WORLD_BASE, ...opts } = {}) {
+  if (!head.catalogue) return null;
+  return parseCatalogueIndex(json(await getVerified(catalogueIndexUrl(head.catalogue.sha256, base), head.catalogue, opts)));
 }
 
 /** One country of the line catalogue (about 1.5 MB zstd for Austria). */

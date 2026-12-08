@@ -54,7 +54,7 @@ export function showLoadError(box, { title, text, detail, retryLabel, onRetry })
       'div',
       { class: 'load-error', role: 'alert' },
       el('h2', { text: title }),
-      el('p', { text }),
+      text ? el('p', { text }) : null,
       detail ? el('p', { class: 'detail', text: detail }) : null,
       onRetry ? retryButton(retryLabel, onRetry) : null,
     ),

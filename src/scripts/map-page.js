@@ -3,7 +3,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { buildDate, lineCoverage, searchLines, tileBounds } from './cdn.js';
-import { loadCatalogueCountry, loadWorld } from './cdn-fetch.js';
+import { loadCatalogueCountry, loadCatalogueIndex, loadWorld } from './cdn-fetch.js';
 import { el, formatBytes, formatDate, formatNumber, lang, showLoadError } from './ui.js';
 
 const T = {
@@ -128,7 +128,8 @@ export function initMapPage() {
   const linesBox = document.getElementById('line-panel');
   const attributionBox = document.getElementById('world-attribution');
 
-  const map = L.map(mapBox, { zoomControl: true, worldCopyJump: true }).setView(LINZ, 12);
+  // Canvas instead of one SVG element per tile: the index will grow to tens of thousands of tiles.
+  const map = L.map(mapBox, { zoomControl: true, worldCopyJump: true, preferCanvas: true }).setView(LINZ, 12);
   map.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
   // OSM tile usage policy: attribution, no bulk or offline use, browser cache honoured.
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -250,14 +251,9 @@ export function initMapPage() {
     renderTools();
     drawTiles();
     if (state.world.index.tiles.length) {
-      const b = state.world.index.tiles.map((x) => x.bounds);
-      map.fitBounds(
-        [
-          [Math.min(...b.map((x) => x.south)), Math.min(...b.map((x) => x.west))],
-          [Math.max(...b.map((x) => x.north)), Math.max(...b.map((x) => x.east))],
-        ],
-        { padding: [20, 20] },
-      );
+      const all = L.latLngBounds([]);
+      for (const x of state.world.index.tiles) all.extend(rect(x.bounds));
+      map.fitBounds(all, { padding: [20, 20] });
     }
     renderLineSearch();
   }
@@ -279,6 +275,25 @@ export function initMapPage() {
   }
 
   function renderLineSearch() {
+    if (state.world.catalogueFailed) {
+      showLoadError(linesBox, {
+        title: t.catalogueError,
+        text: '',
+        retryLabel: t.retry,
+        onRetry: async () => {
+          linesBox.replaceChildren(el('p', { class: 'status' }, t.catalogueLoading));
+          try {
+            state.world.catalogue = await loadCatalogueIndex(state.world.head);
+            state.world.catalogueFailed = false;
+          } catch {
+            // stays failed; the panel shows the error again
+          }
+          renderStats();
+          renderLineSearch();
+        },
+      });
+      return;
+    }
     if (!state.world.catalogue?.countries.length) {
       linesBox.replaceChildren(el('p', { class: 'status' }, t.noCatalogue));
       return;

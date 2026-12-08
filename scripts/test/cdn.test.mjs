@@ -221,7 +221,17 @@ test('loadWorld: head -> verified tile index -> catalogue list; extras may fail'
   assert.equal(w.head.generation, 5);
   assert.equal(w.index.tiles.length, 3);
   assert.equal(w.catalogue.snapshot, 's');
+  assert.equal(w.catalogueFailed, false);
   assert.deepEqual(w.attribution, []);
+
+  // A catalogue list that fails to load is a failure, not "no catalogue published".
+  const noCat = { ...routes, [`${base}/catalogue/0/${hex(catIndex)}.index.json`]: 503 };
+  const w2 = await loadWorld({ base, fetchImpl: fakeFetch(noCat) });
+  assert.equal(w2.catalogue, null);
+  assert.equal(w2.catalogueFailed, true);
+  const w3 = await loadWorld({ base, fetchImpl: fakeFetch({ ...routes, [`${base}/latest/index-1.json`]: head({ catalogue: undefined }) }) });
+  assert.equal(w3.catalogue, null);
+  assert.equal(w3.catalogueFailed, false, 'a head without a catalogue is "not published"');
 
   // A tampered tile index is refused.
   const bad = { ...routes, [`${base}/latest/index-1.json`]: head({ tiles: { sha256: sha, size: tiles.length } }) };
