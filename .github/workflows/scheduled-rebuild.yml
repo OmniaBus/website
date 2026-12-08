@@ -1,5 +1,5 @@
-# Cloudflare Pages rebuilds on every push to main. The changelog, docs, mod list and map
-# status come from other repositories and the CDN, so trigger a fresh build once a day.
+# Cloudflare Pages rebuilds on every push to main. The changelog and docs
+# come from other repositories, so trigger a fresh build once a day.
 # Needs the repository secret CF_PAGES_DEPLOY_HOOK (a Cloudflare Pages deploy hook URL for
 # branch main); without it the job only prints a notice.
 name: Scheduled rebuild

@@ -29,14 +29,13 @@ const phases: Stop[] = de
         state: 'active',
         summary: 'Linz soll stimmig aussehen, bevor die Simulation in die Tiefe geht.',
         items: [
-          ['done', 'Linie 38 aus OpenStreetMap und 1-m-Geländemodell'],
-          ['done', 'Echter Sonnenstand, Datum und Uhrzeit'],
-          ['done', 'Fassadenfenster ohne Flimmern, Boden und Straßenränder'],
-          ['done', 'Bäume im Jahreslauf: Winter, Herbst, Nadelbäume'],
-          ['done', 'Wetter: Regen, Schnee, Nebel, Sturm, Gewitter'],
-          ['done', 'Grafik-Voreinstellungen'],
-          ['active', 'Echtes Linz-AG-Stadtbusmodell'],
-          ['planned', 'Geschäftsfronten im Erdgeschoß, Brücken, Tunnel, Ampeln'],
+          ['done', 'Linz aus OpenStreetMap und 1-m-Geländemodell'],
+          ['done', 'Echter Sonnenstand, Jahreszeiten, Wetter, Straßenbeleuchtung'],
+          ['done', 'Ein durchgehender Boden mit Straßen, Gehwegen und Gleisen'],
+          ['done', 'Brücken, Tunnel, Autobahnknoten, Gewässer, Bahnstrecken'],
+          ['done', 'Ampeln, Verkehrszeichen, Haltestellenmasten'],
+          ['done', 'Grafik-Voreinstellungen, Flugmodus zum Umsehen'],
+          ['planned', 'Geschäftsfronten im Erdgeschoß, Fernsicht'],
         ],
       },
       {
@@ -45,8 +44,9 @@ const phases: Stop[] = de
         state: 'active',
         summary: 'Ein Bus, der sich wie ein Bus anfühlt.',
         items: [
-          ['done', 'Eigene Fahrphysik in C++'],
-          ['active', 'Bus-Paketformat mit Lua-Skripten in einer Sandbox'],
+          ['done', 'Eigene Fahrphysik in C++, Rückwärtsgang'],
+          ['done', 'Bus-Paketformat mit Lua-Skripten in einer Sandbox'],
+          ['done', 'Linz-AG-Stadtbus als erste Mod'],
           ['planned', 'Antriebsstrang: Motorkennfeld, Wandlergetriebe, Retarder'],
           ['planned', 'Druckluftbremse mit realistischer Verzögerung'],
           ['planned', 'Klang und Innenraum'],
@@ -55,25 +55,26 @@ const phases: Stop[] = de
       {
         id: '3',
         name: 'Bus- und Fahrplansimulation',
-        state: 'planned',
+        state: 'active',
         summary: 'Haltestellen, Fahrgäste und echte Fahrpläne.',
         items: [
-          ['planned', 'Haltestellen und Fahrgäste'],
+          ['done', 'Linienwahl: jede Bus- und O-Bus-Linie Österreichs, Start an der ersten Haltestelle'],
+          ['done', 'Linienverlauf und Haltestellen spurgenau in den Kacheln'],
+          ['planned', 'Haltestellenbetrieb und Fahrgäste'],
           ['planned', 'Fahrpläne über GTFS, Umläufe, Pünktlichkeit'],
-          ['planned', 'Zweite Linie: 33 Riesenhof – Pleschinger See'],
           ['planned', 'KI-Verkehr und Leitstelle'],
         ],
       },
       {
         id: '4',
         name: 'Das große Ganze',
-        state: 'planned',
+        state: 'active',
         summary: 'Was aus dem Spiel eine Plattform macht.',
         items: [
-          ['planned', 'Mod-Browser mit zentralem Mod-Index'],
+          ['done', 'Mod-Browser im Spiel mit zentralem Mod-Index'],
           ['planned', 'Mehrspielermodus'],
           ['planned', 'Linzer O-Bus und Elektrobusse'],
-          ['planned', 'Welt-Editor, Online-Wetter, weitere Städte'],
+          ['planned', 'Welt-Editor, Online-Wetter'],
         ],
       },
     ]
@@ -84,14 +85,13 @@ const phases: Stop[] = de
         state: 'active',
         summary: 'Linz should look right before the simulation goes deep.',
         items: [
-          ['done', 'Line 38 from OpenStreetMap and a 1 m terrain model'],
-          ['done', 'Real sun position, date and time'],
-          ['done', 'Facade windows without flicker, ground and road verges'],
-          ['done', 'Trees through the seasons: winter, autumn, conifers'],
-          ['done', 'Weather: rain, snow, fog, storm, thunderstorm'],
-          ['done', 'Graphics presets'],
-          ['active', 'Real Linz AG city bus model'],
-          ['planned', 'Shop fronts, bridges, tunnels, traffic lights'],
+          ['done', 'Linz from OpenStreetMap and a 1 m terrain model'],
+          ['done', 'Real sun position, seasons, weather, street lights'],
+          ['done', 'One continuous ground with roads, pavements and tracks'],
+          ['done', 'Bridges, tunnels, motorway interchanges, water, railways'],
+          ['done', 'Traffic lights, road signs, stop poles'],
+          ['done', 'Graphics presets, fly mode to look around'],
+          ['planned', 'Shop fronts, far view'],
         ],
       },
       {
@@ -100,8 +100,9 @@ const phases: Stop[] = de
         state: 'active',
         summary: 'A bus that feels like a bus.',
         items: [
-          ['done', 'Own driving physics in C++'],
-          ['active', 'Bus package format with sandboxed Lua scripts'],
+          ['done', 'Own driving physics in C++, reverse gear'],
+          ['done', 'Bus package format with sandboxed Lua scripts'],
+          ['done', 'Linz AG city bus as the first mod'],
           ['planned', 'Drivetrain: engine map, torque-converter gearbox, retarder'],
           ['planned', 'Compressed-air brake with realistic delay'],
           ['planned', 'Sound and interior'],
@@ -110,25 +111,26 @@ const phases: Stop[] = de
       {
         id: '3',
         name: 'Bus and timetable simulation',
-        state: 'planned',
+        state: 'active',
         summary: 'Stops, passengers and real timetables.',
         items: [
-          ['planned', 'Stops and passengers'],
+          ['done', 'Line picker: every bus and trolleybus line in Austria, start at the first stop'],
+          ['done', 'Lane-accurate routes and stops inside the tiles'],
+          ['planned', 'Stop service and passengers'],
           ['planned', 'Timetables via GTFS, vehicle blocks, punctuality'],
-          ['planned', 'Second line: 33 Riesenhof – Pleschinger See'],
           ['planned', 'AI traffic and dispatch centre'],
         ],
       },
       {
         id: '4',
         name: 'The bigger picture',
-        state: 'planned',
+        state: 'active',
         summary: 'What turns the game into a platform.',
         items: [
-          ['planned', 'Mod browser with a central mod index'],
+          ['done', 'In-game mod browser with a central mod index'],
           ['planned', 'Multiplayer'],
           ['planned', 'Linz trolleybus and electric buses'],
-          ['planned', 'World editor, online weather, more cities'],
+          ['planned', 'World editor, online weather'],
         ],
       },
     ];
@@ -140,12 +142,13 @@ const world: Stop = de
       state: 'active',
       summary: 'Läuft parallel zu allen Phasen: aus offenen Daten wird eine einzige, weltweite Karte.',
       items: [
-        ['done', 'Importer: OpenStreetMap und Geländemodell zu Kacheln (Linz)'],
-        ['done', 'Kreuzungsflächen aus dem Straßennetz'],
-        ['active', 'Weltweites Kachelraster und Kachelinhalt (ADR 0012, 0014 – Entwurf)'],
-        ['active', 'Auslieferung über Cloudflare R2 (ADR 0016 – Entwurf)'],
+        ['done', 'Weltweites Kachelraster, Kachelformat und Importer'],
+        ['done', 'Alle Kartendaten vom CDN; das Spiel lädt nur, was es braucht'],
+        ['done', 'Linz live: 90 Kacheln, wöchentlich neu gebaut'],
+        ['done', 'Wöchentlicher Linienkatalog für ganz Österreich'],
+        ['active', 'Weitere Gebiete bauen, Schritt für Schritt bis ganz Österreich'],
+        ['planned', 'Kacheln auf Anfrage bauen, sobald eine Linie gewählt wird'],
         ['planned', 'Overlay-Repository für Korrekturen und Wahrzeichen'],
-        ['planned', 'Regionale Stilregeln und Asset-Pakete, Regionen über Linz hinaus'],
       ],
     }
   : {
@@ -154,12 +157,13 @@ const world: Stop = de
       state: 'active',
       summary: 'Runs alongside all phases: one single worldwide map made from open data.',
       items: [
-        ['done', 'Importer: OpenStreetMap and terrain model to tiles (Linz)'],
-        ['done', 'Junction surfaces from the road network'],
-        ['active', 'Global tile grid and tile content (ADR 0012, 0014 – draft)'],
-        ['active', 'Delivery via Cloudflare R2 (ADR 0016 – draft)'],
+        ['done', 'Global tile grid, tile format and importer'],
+        ['done', 'All map data from the CDN; the game downloads only what it needs'],
+        ['done', 'Linz live: 90 tiles, rebuilt every week'],
+        ['done', 'Weekly line catalogue for all of Austria'],
+        ['active', 'Build more areas, step by step up to all of Austria'],
+        ['planned', 'Build tiles on request as soon as a line is picked'],
         ['planned', 'Overlay repository for corrections and landmarks'],
-        ['planned', 'Regional style rules and asset packs, regions beyond Linz'],
       ],
     };
 ---
@@ -203,6 +207,7 @@ const world: Stop = de
           <span class="state">{stateLabel[world.state]}</span>
         </h2>
         <p>{world.summary}</p>
+        <p><a href={localePath(lang, '/map/')}>{de ? 'Live-Stand auf der Weltkarte' : 'Live status on the world map'}</a></p>
         <ul class="items">
           {
             world.items.map(([s, text]) => (

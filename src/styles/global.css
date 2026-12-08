@@ -189,6 +189,32 @@ img {
   max-width: var(--measure);
 }
 
+/* Runtime data that could not be loaded from the CDN */
+.load-error {
+  border: 2px dashed var(--rule);
+  border-radius: 6px;
+  padding: 0.5rem 1.5rem 1rem;
+  margin: 2rem 0 1.5rem;
+  max-width: var(--measure);
+}
+.load-error h2 {
+  margin-top: 0.8em;
+}
+.load-error .detail {
+  color: var(--muted);
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+.load-error button {
+  font: inherit;
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
 /* Line badge: the number plate of a bus line */
 .line-badge {
   display: inline-grid;

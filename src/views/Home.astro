@@ -83,9 +83,19 @@ const audiences = de
       <p>
         {
           de
-            ? 'Frühe Entwicklung. Ein Bus fährt auf einer Teststrecke und auf der Linie 38 in Linz – mit Straßen, Fahrbahnmarkierungen, Gebäuden, Bäumen, Straßenbeleuchtung, Jahreszeiten und dem echten Sonnenstand. Das erste Ziel ist bewusst klein: ein Bus, eine Linie, eine Stadt.'
-            : 'Early development. A bus drives on a test track and on line 38 in Linz – with roads, lane markings, buildings, trees, street lights, seasons and the real position of the sun. The first goal is deliberately small: one bus, one line, one city.'
+            ? 'Frühe Entwicklung, aber schon fahrbar: Linz ist live – 90 Kacheln mit Straßen, Gleisen, Brücken, Gebäuden, Bäumen, Ampeln und Straßenbeleuchtung, aus OpenStreetMap und einem 1-m-Geländemodell gebaut. Im Spiel wählst du eine Linie aus dem Katalog aller österreichischen Buslinien und startest an ihrer ersten Haltestelle; die nötigen Kacheln lädt das Spiel selbst vom CDN.'
+            : 'Early development, but drivable: Linz is live – 90 tiles with roads, tracks, bridges, buildings, trees, traffic lights and street lights, built from OpenStreetMap and a 1 m terrain model. In the game you pick a line from the catalogue of every Austrian bus line and start at its first stop; the game downloads the tiles it needs from the CDN by itself.'
         }
+      </p>
+      <p>
+        {
+          de
+            ? 'Mitgeliefert wird ein Standardbus, der Linz-AG-Stadtbus kommt als Mod. Mit dem Flugmodus kannst du dich frei in der Welt umsehen.'
+            : 'A default bus ships with the game, the Linz AG city bus comes as a mod. Fly mode lets you look around the world freely.'
+        }
+      </p>
+      <p>
+        <a href={localePath(lang, '/map/')}>{de ? 'Was schon gebaut ist: die Weltkarte' : 'What is built already: the world map'}</a>
       </p>
       <p><a href={localePath(lang, '/roadmap/')}>{de ? 'Zur Roadmap' : 'See the roadmap'}</a></p>
     </div>
@@ -120,9 +130,9 @@ const audiences = de
             <li>
               <figure>
                 <a href={`/screenshots/${encodeURIComponent(s.file)}`}>
-                  <img src={`/screenshots/${encodeURIComponent(s.file)}`} alt={s.caption} loading="lazy" decoding="async" />
+                  <img src={`/screenshots/${encodeURIComponent(s.file)}`} alt={s.caption[lang]} loading="lazy" decoding="async" />
                 </a>
-                <figcaption>{s.caption}</figcaption>
+                <figcaption>{s.caption[lang]}</figcaption>
               </figure>
             </li>
           ))}
@@ -148,6 +158,20 @@ const audiences = de
         </>
       )
     }
+  </section>
+
+  <section aria-labelledby="try" class="prose">
+    <h2 id="try">{de ? 'Ausprobieren' : 'Try it'}</h2>
+    <p>
+      {
+        de
+          ? 'Fertige Downloads gibt es noch nicht. Wer mag, baut das Spiel selbst: Godot 4.7, Python mit SCons, ein C++-Compiler und git-lfs genügen. Beim ersten Start lädt das Spiel den Kartenstand; danach unter „Fahren“ eine Linie wählen, etwa die 38 in Linz.'
+          : 'There are no ready-made downloads yet. If you like, build the game yourself: Godot 4.7, Python with SCons, a C++ compiler and git-lfs are enough. On the first start the game fetches the map status; then pick a line under “Fahren” (drive), for example line 38 in Linz.'
+      }
+    </p>
+    <p>
+      <a href="https://github.com/OmniaBus/omniabus#building">{de ? 'Bauanleitung im Repository' : 'Build instructions in the repository'}</a>
+    </p>
   </section>
 
   <section aria-labelledby="join" class="prose">

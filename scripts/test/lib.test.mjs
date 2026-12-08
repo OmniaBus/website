@@ -6,10 +6,8 @@ import { test } from 'node:test';
 import { fetchChangelog, mergeChangelog, toChangelogEntries } from '../lib/changelog.mjs';
 import { renderDoc, rewriteHref, slugFor } from '../lib/docs.mjs';
 import { fetchBytes, githubJson, sha256Hex } from '../lib/http.mjs';
-import { compareVersions, fetchMods, parseModIndex } from '../lib/mods.mjs';
 import { captionFromFile, collectScreenshots, parseLfsPointer } from '../lib/screenshots.mjs';
 import { runSource } from '../lib/source.mjs';
-import { fetchWorld, parseHead, parseReleaseIndex, tileBounds } from '../lib/world.mjs';
 
 const sha = 'a'.repeat(64);
 
@@ -85,68 +83,6 @@ test('renderDoc extracts title/status, escapes raw HTML, adds unique heading ids
   assert.ok(r.html.includes('href="https://github.com/OmniaBus/omniabus/blob/main/docs/decisions/img/d.png"'));
 });
 
-test('version ordering', () => {
-  assert.ok(compareVersions('1.10.0', '1.9.3') > 0);
-  assert.ok(compareVersions('1.0.0-rc.1', '1.0.0') < 0);
-  assert.ok(compareVersions('1.0.0-rc.10', '1.0.0-rc.2') > 0, 'numeric identifiers compare as numbers');
-  assert.ok(compareVersions('1.0.0-1', '1.0.0-alpha') < 0, 'numeric identifiers sort before text');
-  assert.ok(compareVersions('1.0.0-alpha', '1.0.0-alpha.1') < 0, 'fewer identifiers sort first');
-  assert.equal(compareVersions('2.0.0', '2.0.0'), 0);
-});
-
-test('mod index: newest usable version per package, unsafe homepage dropped', () => {
-  const v = (extra = {}) => ({
-    sha256: sha,
-    size: 10,
-    manifest_sha256: sha,
-    format_version: '0.1',
-    name: 'Linz AG Citaro',
-    type: 'vehicle',
-    kind: 'bus',
-    license: 'CC-BY-SA-4.0',
-    authors: ['A'],
-    dependencies: {},
-    ...extra,
-  });
-  const parsed = parseModIndex({
-    index_version: '0.1',
-    release: 1700000000,
-    generated: '2026-12-03T10:00:00Z',
-    packages: {
-      'omniabus.linz-ag': {
-        versions: {
-          '1.0.0': v({ homepage: 'https://example.org/bus' }),
-          '1.2.0': v({ yanked: true }),
-          '1.1.0': v({ homepage: 'javascript:alert(1)' }),
-        },
-      },
-      'x.gone': { versions: { '1.0.0': { sha256: sha, size: 1, manifest_sha256: sha, format_version: '0.1', withdrawn: true, withdrawn_reason: 'r' } } },
-    },
-  });
-  assert.equal(parsed.packages.length, 1);
-  const p = parsed.packages[0];
-  assert.equal(p.version, '1.1.0');
-  assert.equal(p.homepage, null);
-  assert.equal(p.versions, 2);
-  assert.throws(() => parseModIndex({ index_version: '1.0', packages: {} }));
-  assert.throws(() => parseModIndex([]));
-  assert.throws(() => parseModIndex({ index_version: '0.1' }));
-});
-
-test('world: head and release index parsing, tile bounds', () => {
-  const b = tileBounds(8, 138, 88);
-  assert.ok(b.west < 14.3 && b.east > 14.3, 'Linz lies in z8 tile 138/88');
-  assert.ok(b.south < 48.3 && b.north > 48.3);
-  const head = parseHead({ format: 'head-v0', channel: 'world', major: 1, release: 7, release_index: { sha256: sha, size: 5 }, generated: 'g', mirrors: [] }, '1');
-  assert.equal(head.release, 7);
-  assert.throws(() => parseHead({ release_index: { sha256: 'nothex' } }, '1'));
-  assert.throws(() => parseHead({ channel: 'mods', release_index: { sha256: sha } }, '1'));
-  const ri = parseReleaseIndex({ regions: { '8/138/88': { sha256: sha, size: 1234 }, bogus: {}, '8/999/1': {} }, packs: { a: {}, b: {} } });
-  assert.deepEqual(ri.regions.map((r) => r.key), ['8/138/88']);
-  assert.equal(ri.packs, 2);
-  assert.throws(() => parseReleaseIndex({}));
-});
-
 test('LFS pointers and screenshot captions', async () => {
   const ptr = Buffer.from(`version https://git-lfs.github.com/spec/v1\noid sha256:${sha}\nsize 12345\n`);
   assert.deepEqual(parseLfsPointer(ptr), { oid: sha, size: 12345 });
@@ -159,6 +95,10 @@ test('LFS pointers and screenshot captions', async () => {
   await writeFile(path.join(dir, 'notes.txt'), 'x');
   const shots = await collectScreenshots(dir, { offline: true, log: () => {} });
   assert.deepEqual(shots.map((s) => s.file), ['01-a.png'], 'unresolved pointers are skipped offline');
+  assert.deepEqual(shots[0].caption, { de: 'a', en: 'a' }, 'without captions.json the file name is the caption');
+  await writeFile(path.join(dir, 'captions.json'), JSON.stringify({ '01-a.png': { de: 'Stadt', en: '' } }));
+  const captioned = await collectScreenshots(dir, { offline: true, log: () => {} });
+  assert.deepEqual(captioned[0].caption, { de: 'Stadt', en: 'a' }, 'per-language captions, file name as fallback');
   assert.deepEqual(await collectScreenshots(path.join(dir, 'missing'), { log: () => {} }), []);
   assert.equal((await readFile(path.join(dir, '02-b.png'))).length, ptr.length);
 });
@@ -295,23 +235,6 @@ test('changelog follows pages until a short page', async (t) => {
   assert.equal(calls.length, 4, 'stops after the short second page per repo');
 });
 
-test('fetchWorld: skips unpublished majors, verifies sha256, reports all-404 as 404', async (t) => {
-  const ri = Buffer.from(JSON.stringify({ regions: { '8/138/88': { sha256: sha, size: 1 } }, packs: {} }));
-  const riSha = sha256Hex(ri);
-  let tamper = false;
-  stubFetch(t, (url) => {
-    if (url.endsWith('/latest/world-1.json')) return new Response('missing', { status: 404 });
-    if (url.endsWith('/latest/world-2.json')) return json({ channel: 'world', release: 4, release_index: { sha256: riSha, size: ri.length } });
-    if (url.endsWith(`/releases/2/${riSha}.json`)) return new Response(tamper ? Buffer.concat([ri, Buffer.from(' ')]) : ri);
-    return new Response('?', { status: 500 });
-  });
-  const world = await fetchWorld({ base: 'https://cdn.test', majors: ['1', '2'] });
-  assert.deepEqual(world.channels.map((c) => [c.major, c.release, c.regions.length]), [['2', 4, 1]]);
-  tamper = true;
-  await assert.rejects(fetchWorld({ base: 'https://cdn.test', majors: ['2'] }), /sha256 mismatch/);
-  await assert.rejects(fetchWorld({ base: 'https://cdn.test', majors: ['1'] }), (err) => err.status === 404);
-});
-
 test('screenshots: LFS pointers are resolved online and verified', async (t) => {
   const real = Buffer.from('\x89PNG real image bytes');
   const pointer = (buf) => Buffer.from(`version https://git-lfs.github.com/spec/v1\noid sha256:${sha256Hex(buf)}\nsize ${buf.length}\n`);
@@ -351,35 +274,6 @@ test('doc links: percent-encoding and directory links', () => {
   assert.equal(rewriteHref('decisions/', 'testing.md', slugs), '../decisions/');
   assert.equal(rewriteHref('../game/', 'testing.md', slugs), 'https://github.com/OmniaBus/omniabus/tree/main/game');
   assert.equal(rewriteHref('bad%E0%A4%A.md', 'testing.md', slugs), '');
-});
-
-test('fetchWorld: a published head with a missing release index is an error, not "not published"', async (t) => {
-  stubFetch(t, (url) =>
-    url.endsWith('/latest/world-1.json')
-      ? json({ channel: 'world', release: 1, release_index: { sha256: sha, size: 1 } })
-      : new Response('gone', { status: 404 }),
-  );
-  const dataDir = await mkdtemp(path.join(tmpdir(), 'data-'));
-  await runSource('world', () => fetchWorld({ base: 'https://cdn.test', majors: ['1'] }), { dataDir });
-  assert.equal(JSON.parse(await readFile(path.join(dataDir, 'world.json'), 'utf8')).reason, 'error');
-});
-
-test('mod index: 404 is "not published", server and network errors are "error"', async (t) => {
-  const dataDir = await mkdtemp(path.join(tmpdir(), 'data-'));
-  let mode = 404;
-  stubFetch(t, () => {
-    if (mode === 'network') throw new TypeError('fetch failed');
-    return new Response('x', { status: mode });
-  });
-  const reason = async () => {
-    await runSource('mods', () => fetchMods({ url: 'https://mods.test/v0/index.json' }), { dataDir });
-    return JSON.parse(await readFile(path.join(dataDir, 'mods.json'), 'utf8')).reason;
-  };
-  assert.equal(await reason(), 'not-published');
-  mode = 500;
-  assert.equal(await reason(), 'error');
-  mode = 'network';
-  assert.equal(await reason(), 'error');
 });
 
 test('changelog keeps one repo when the other fails, fails when both do', async (t) => {

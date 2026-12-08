@@ -28,6 +28,17 @@ export function captionFromFile(file) {
     .trim();
 }
 
+/** Optional captions.json next to the images: {"01-x.webp": {"de": "…", "en": "…"}}. */
+async function readCaptions(dir, log) {
+  try {
+    const parsed = JSON.parse(await readFile(path.join(dir, 'captions.json'), 'utf8'));
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch (err) {
+    if (err.code !== 'ENOENT') log(`screenshots: captions.json ignored (${err.message})`);
+    return {};
+  }
+}
+
 export async function collectScreenshots(dir, { offline = false, log = console.log } = {}) {
   let names;
   try {
@@ -35,16 +46,17 @@ export async function collectScreenshots(dir, { offline = false, log = console.l
   } catch {
     return [];
   }
+  const captions = await readCaptions(dir, log);
   // Up to 4 downloads at a time; the order of the result follows the file names.
   const results = [];
   for (let i = 0; i < names.length; i += 4) {
-    results.push(...(await Promise.all(names.slice(i, i + 4).map((name) => resolveOne(dir, name, { offline, log })))));
+    results.push(...(await Promise.all(names.slice(i, i + 4).map((name) => resolveOne(dir, name, { offline, log, captions })))));
   }
   return results.filter(Boolean);
 }
 
 /** One screenshot entry, or null when an LFS pointer cannot be resolved. */
-async function resolveOne(dir, name, { offline, log }) {
+async function resolveOne(dir, name, { offline, log, captions }) {
   const file = path.join(dir, name);
   const pointer = parseLfsPointer(await readFile(file));
   if (pointer) {
@@ -65,5 +77,8 @@ async function resolveOne(dir, name, { offline, log }) {
       return null;
     }
   }
-  return { file: name, caption: captionFromFile(name) };
+  const fallback = captionFromFile(name);
+  const c = captions[name] ?? {};
+  const text = (v) => (typeof v === 'string' && v.trim() ? v.slice(0, 200) : fallback);
+  return { file: name, caption: { de: text(c.de), en: text(c.en) } };
 }

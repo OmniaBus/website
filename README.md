@@ -3,8 +3,8 @@
 Source of https://omniabus.org (Cloudflare Pages). Code GPL-3.0-or-later, content CC BY-SA 4.0
 unless noted (see [Licence](#licence)).
 
-German is the default language (`/`), English lives under `/en/`. No cookies, no tracking, no
-third-party requests from the browser.
+German is the default language (`/`), English lives under `/en/`. No cookies, no tracking. The
+only third-party requests from the browser are the OpenStreetMap base-map images on `/map/`.
 
 ## Stack: Astro (static output)
 
@@ -13,7 +13,8 @@ third-party requests from the browser.
 - The build-time data layer (GitHub API, mod index, CDN manifests, docs from another repo)
   is plain JavaScript with tests (`node --test`), and Astro pages consume it directly as typed
   data — no template-language workarounds for fetching, fallbacks or error handling.
-- Ships zero JavaScript by default; the only script is a 1 KB colour-scheme toggle.
+- Ships zero JavaScript by default; besides the 1 KB colour-scheme toggle only the Mods and Map
+  pages load a script (see below).
 - Cloudflare Pages has a first-class Astro preset; Node is already in its build image.
 
 ## Develop
@@ -43,12 +44,38 @@ in GitHub Actions (actions/cache) and locally, but **not** between Cloudflare Pa
 |--------|-------|------|
 | Changelog | merged PRs of `OmniaBus/omniabus` and `OmniaBus/importer` via the GitHub REST API (anonymous, or `GITHUB_TOKEN`; ETag cache in `.cache/http/` so repeated builds are free) | `/changelog/`, home |
 | Docs | sparse shallow clone of `docs/` from `OmniaBus/omniabus`, rendered with `marked`; raw HTML escaped, links rewritten to site pages or GitHub | `/docs/` |
-| Mods | `https://cdn-mods.omniabus.org/v0/index.json`, schema `index_version` 0.x from ADR 0015 (draft, omniabus PR #10) | `/mods/` |
-| Map/CDN | `https://cdn.omniabus.org/latest/world-<major>.json` → release index (sha256-verified), ADR 0016/0012 (drafts, PRs #11/#8) | `/map/` |
-| Screenshots | `public/screenshots/` | home |
+| Screenshots | `public/screenshots/` (+ `captions.json`) | home |
 
-Environment overrides: `OMNIA_OFFLINE=1` (or `--offline`), `GITHUB_TOKEN`, `OMNIA_MOD_INDEX_URL`,
-`OMNIA_CDN_BASE`, `OMNIA_WORLD_MAJORS` (default `1`).
+Environment overrides: `OMNIA_OFFLINE=1` (or `--offline`), `GITHUB_TOKEN`.
+
+## Runtime data (`src/scripts/`)
+
+The Mods and Map pages fetch their data **in the browser on every visit**, so new mods, tiles and
+lines show up without a rebuild:
+
+| Data | Source | Page |
+|------|--------|------|
+| Mod list | `https://cdn-mods.omniabus.org/v0/index.json` (ADR 0015, `index_version` 0.x) | `/mods/` |
+| Tile status | `https://cdn.omniabus.org/latest/index-1.json` → `index/1/<sha>.tiles.json.zst` (ADR 0019) | `/map/` |
+| Line search | catalogue index + `catalogue/0/<sha>.<CC>.json.zst`, loaded on first use of the search (~1.5 MB for AT) | `/map/` |
+| Base map | `https://tile.openstreetmap.org` via Leaflet ([tile usage policy](https://operations.osmfoundation.org/policies/tiles/)) | `/map/` |
+
+`cdn.js` is pure parsing (tested with `node --test`, fixtures cut from the live CDN in
+`scripts/test/fixtures/`), `cdn-fetch.js` downloads with timeout and size cap, checks size and
+sha256 of every content-addressed object and decompresses zstd with
+[fzstd](https://github.com/101arrowz/fzstd) (MIT). When the CDN cannot be reached the pages show
+a message with a retry button; the rest of the page keeps working.
+
+**CORS:** browsers only allow these requests when the CDN answers with
+`Access-Control-Allow-Origin`. Both R2 buckets need a CORS policy (GET/HEAD, origin `*` — the data
+is public and has no credentials):
+
+```json
+[{ "AllowedOrigins": ["*"], "AllowedMethods": ["GET", "HEAD"], "MaxAgeSeconds": 86400 }]
+```
+
+The Content-Security-Policy in `public/_headers` allows exactly these hosts (`connect-src` for the
+two CDN hosts, `img-src` for the OSM tiles).
 
 The roadmap is maintained by hand in `src/views/Roadmap.astro`.
 
@@ -64,7 +91,7 @@ downloads the real files from GitHub and verifies their sha256.
 
 Cloudflare Pages builds `main` directly: build command `npm run build`, output directory `dist`,
 `NODE_VERSION=22.23.5`. Security headers are in `public/_headers`. A daily rebuild is triggered by
-`.github/workflows/scheduled-rebuild.yml` through the deploy hook in the secret
+`.github/workflows/scheduled-rebuild.yml` (for the changelog and docs) through the deploy hook in the secret
 `CF_PAGES_DEPLOY_HOOK` (optional; skipped when unset).
 
 ## CI
@@ -79,4 +106,5 @@ network to prove the fallbacks.
   [LICENSE](LICENSE).
 - Site content (texts, images in `public/`): **CC BY-SA 4.0** unless noted otherwise.
 - Third-party parts keep their own licences: Overpass / Overpass Mono fonts (SIL OFL 1.1),
-  documentation pulled from `OmniaBus/omniabus` at build time (licensed there).
+  Leaflet (BSD-2-Clause), fzstd (MIT), documentation pulled from `OmniaBus/omniabus` at build
+  time (licensed there).
