@@ -106,5 +106,6 @@ network to prove the fallbacks.
   [LICENSE](LICENSE).
 - Site content (texts, images in `public/`): **CC BY-SA 4.0** unless noted otherwise.
 - Third-party parts keep their own licences: Overpass / Overpass Mono fonts (SIL OFL 1.1),
-  Leaflet (BSD-2-Clause), fzstd (MIT), documentation pulled from `OmniaBus/omniabus` at build
-  time (licensed there).
+  documentation pulled from `OmniaBus/omniabus` at build time (licensed there), Leaflet
+  (BSD-2-Clause) and fzstd (MIT). Their licence texts are in `public/licenses/third-party.txt`;
+  `npm test` checks it against `node_modules`, so regenerate it after a version bump.

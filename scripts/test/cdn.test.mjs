@@ -264,3 +264,13 @@ test('loadMods and getBytes: HTTP errors carry the status, size cap, timeout', a
   const hang = (u, { signal }) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))));
   await assert.rejects(getBytes(url, { timeoutMs: 20, fetchImpl: hang }), /timeout/);
 });
+
+test('public/licenses/third-party.txt carries the licence texts of the bundled packages', async () => {
+  const notice = await readFile(new URL('../../public/licenses/third-party.txt', import.meta.url), 'utf8');
+  for (const pkg of ['leaflet', 'fzstd']) {
+    const root = new URL(`../../node_modules/${pkg}/`, import.meta.url);
+    const { version } = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
+    assert.ok(notice.includes(`${pkg} ${version} `), `${pkg} ${version} named (regenerate the file after an update)`);
+    assert.ok(notice.includes((await readFile(new URL('LICENSE', root), 'utf8')).trim()), `${pkg} licence text verbatim`);
+  }
+});
