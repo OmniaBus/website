@@ -114,3 +114,31 @@ export async function loadCatalogueCountry(country, { base = WORLD_BASE, ...opts
   });
   return parseCatalogue(json(unzstd(bytes)));
 }
+
+/**
+ * Loads the line catalogue of several countries for the search. Countries that failed are tried
+ * again on the next call; the result names them (`missing`), so the page can say the list is
+ * incomplete. Rejects only when no country could be loaded at all.
+ */
+export function catalogueLoader(countries, load = loadCatalogueCountry) {
+  const loaded = new Map();
+  let pending = null;
+  const merged = () => {
+    const byId = new Map();
+    for (const c of countries) for (const l of loaded.get(c.cc)?.lines ?? []) if (!byId.has(l.id)) byId.set(l.id, l);
+    return [...byId.values()];
+  };
+  return function next() {
+    if (pending) return pending;
+    const todo = countries.filter((c) => !loaded.has(c.cc));
+    if (!todo.length) return Promise.resolve({ lines: merged(), missing: [] });
+    pending = Promise.allSettled(todo.map((c) => load(c))).then((results) => {
+      pending = null;
+      const missing = [];
+      results.forEach((r, i) => (r.status === 'fulfilled' ? loaded.set(todo[i].cc, r.value) : missing.push(todo[i].cc)));
+      if (!loaded.size && missing.length) throw results.find((r) => r.status === 'rejected').reason;
+      return { lines: merged(), missing };
+    });
+    return pending;
+  };
+}

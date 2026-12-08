@@ -3,7 +3,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { buildDate, lineCoverage, searchCountries, searchLines, tileBounds } from './cdn.js';
-import { loadCatalogueCountry, loadCatalogueIndex, loadWorld } from './cdn-fetch.js';
+import { catalogueLoader, loadCatalogueIndex, loadWorld } from './cdn-fetch.js';
 import { el, formatBytes, formatDate, formatNumber, lang, showLoadError } from './ui.js';
 
 const T = {
@@ -36,6 +36,7 @@ const T = {
     onlyDrivable: 'nur fahrbare Linien',
     catalogueLoading: 'Linienkatalog wird geladen …',
     catalogueError: 'Der Linienkatalog konnte nicht geladen werden.',
+    incompleteCatalogue: (cc) => `(Katalog unvollständig, fehlt: ${cc.join(', ')})`,
     noCatalogue: 'Der Linienkatalog ist noch nicht veröffentlicht.',
     noResults: 'Keine passende Linie.',
     results: (n, max) => (n >= max ? `die ersten ${max} Treffer` : `${n} ${n === 1 ? 'Treffer' : 'Treffer'}`),
@@ -82,6 +83,7 @@ const T = {
     onlyDrivable: 'drivable lines only',
     catalogueLoading: 'Loading the line catalogue …',
     catalogueError: 'The line catalogue could not be loaded.',
+    incompleteCatalogue: (cc) => `(catalogue incomplete, missing: ${cc.join(', ')})`,
     noCatalogue: 'The line catalogue is not published yet.',
     noResults: 'No matching line.',
     results: (n, max) => (n >= max ? `first ${max} matches` : `${n} ${n === 1 ? 'match' : 'matches'}`),
@@ -143,7 +145,7 @@ export function initMapPage() {
   const tileLayer = L.layerGroup().addTo(map);
   const retiredLayer = L.layerGroup();
   const lineLayer = L.layerGroup().addTo(map);
-  const state = { world: null, builtIds: new Set(), mode: 'v', catalogue: null, cataloguePromise: null };
+  const state = { world: null, builtIds: new Set(), mode: 'v', catalogue: null, loadCatalogue: null };
 
   // --- tile status -------------------------------------------------------------------------
   const valueOf = {
@@ -260,21 +262,12 @@ export function initMapPage() {
 
   // --- line catalogue ----------------------------------------------------------------------
   function catalogue() {
-    if (!state.cataloguePromise) {
-      const countries = searchCountries(state.world.catalogue?.countries ?? [], state.world.index.tiles);
-      // One failed country does not disable the search; it fails only when nothing loaded.
-      state.cataloguePromise = Promise.allSettled(countries.map((c) => loadCatalogueCountry(c))).then((results) => {
-        const files = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
-        if (!files.length && results.length) throw results[0].reason;
-        const byId = new Map();
-        for (const f of files) for (const l of f.lines) if (!byId.has(l.id)) byId.set(l.id, l);
-        state.catalogue = [...byId.values()];
-        return state.catalogue;
-      });
-      // A failed download may be retried with the next keystroke.
-      state.cataloguePromise.catch(() => (state.cataloguePromise = null));
-    }
-    return state.cataloguePromise;
+    // One failed country does not disable the search; it is tried again with the next keystroke.
+    state.loadCatalogue ??= catalogueLoader(searchCountries(state.world.catalogue?.countries ?? [], state.world.index.tiles));
+    return state.loadCatalogue().then((r) => {
+      state.catalogue = r.lines;
+      return r;
+    });
   }
 
   function renderLineSearch() {
@@ -325,8 +318,9 @@ export function initMapPage() {
       }
       if (!state.catalogue) status.textContent = t.catalogueLoading;
       let lines;
+      let missing;
       try {
-        lines = await catalogue();
+        ({ lines, missing } = await catalogue());
       } catch {
         if (mine === seq) status.textContent = t.catalogueError;
         return;
@@ -337,7 +331,7 @@ export function initMapPage() {
       let found = q.trim() ? searchLines(lines, q, lines.length) : lines;
       found = drivable.checked ? found.filter(isDrivable) : found.map((l) => [isDrivable(l), l]).sort(([a], [b]) => b - a).map(([, l]) => l);
       found = found.slice(0, MAX_RESULTS);
-      status.textContent = found.length ? t.results(found.length, MAX_RESULTS) : t.noResults;
+      status.textContent = (found.length ? t.results(found.length, MAX_RESULTS) : t.noResults) + (missing.length ? ` ${t.incompleteCatalogue(missing)}` : '');
       results.replaceChildren(...found.map((l) => resultItem(l, details)));
     };
     input.addEventListener('input', update);

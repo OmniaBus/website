@@ -19,7 +19,7 @@ import {
   searchLines,
   tileBounds,
 } from '../../src/scripts/cdn.js';
-import { CdnError, getBytes, loadCatalogueCountry, loadMods, loadWorld, unzstd } from '../../src/scripts/cdn-fetch.js';
+import { CdnError, catalogueLoader, getBytes, loadCatalogueCountry, loadMods, loadWorld, unzstd } from '../../src/scripts/cdn-fetch.js';
 
 const sha = 'a'.repeat(64);
 const fixture = (name) => readFile(new URL(`./fixtures/${name}`, import.meta.url));
@@ -282,4 +282,29 @@ test('line search loads only the catalogue countries with built tiles', () => {
   assert.deepEqual(searchCountries(countries, [{ cc: ['AT'] }, { cc: ['AT', 'DE'] }]).map((x) => x.cc), ['AT', 'DE']);
   assert.deepEqual(searchCountries(countries, [{ cc: ['ZZ'] }]).map((x) => x.cc), ['AT', 'DE', 'IT'], 'no match: search all');
   assert.deepEqual(searchCountries([], [{ cc: ['AT'] }]), []);
+});
+
+test('catalogueLoader retries only failed countries and reports them as missing', async () => {
+  const calls = [];
+  let deFails = true;
+  const load = async (c) => {
+    calls.push(c.cc);
+    if (c.cc === 'DE' && deFails) throw new Error('503');
+    return { lines: [{ id: `r-${c.cc}` }, { id: 'r-shared' }] };
+  };
+  const next = catalogueLoader([{ cc: 'AT' }, { cc: 'DE' }], load);
+  const first = await next();
+  assert.deepEqual(first.missing, ['DE']);
+  assert.deepEqual(first.lines.map((l) => l.id), ['r-AT', 'r-shared']);
+  deFails = false;
+  const second = await next();
+  assert.deepEqual(second.missing, []);
+  assert.deepEqual(second.lines.map((l) => l.id), ['r-AT', 'r-shared', 'r-DE']);
+  await next();
+  assert.deepEqual(calls, ['AT', 'DE', 'DE'], 'loaded countries are not fetched again');
+
+  const failing = catalogueLoader([{ cc: 'AT' }], async () => {
+    throw new Error('offline');
+  });
+  await assert.rejects(failing(), /offline/, 'nothing loaded: the search reports an error');
 });
