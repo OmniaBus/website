@@ -82,9 +82,8 @@ const channels: { id: string; title: string; text: string; release: Release | nu
               })}
             </ul>
             <p class="meta">
-              {formatDate(c.release.publishedAt, lang)} · <a href={c.release.page}>{de ? 'Was ist neu?' : 'What is new?'}</a> ·{' '}
-              <a href={c.release.files.source.url}>{de ? 'Vollständiger Quelltext' : 'Complete source code'}</a> (
-              {formatBytes(c.release.files.source.size, lang)})
+              {formatDate(c.release.publishedAt, lang)}{' · '}<a href={c.release.page}>{de ? 'Was ist neu?' : 'What is new?'}</a>{' · '}
+              <a href={c.release.files.source.url}>{de ? 'Vollständiger Quelltext' : 'Complete source code'}</a>{` (${formatBytes(c.release.files.source.size, lang)})`}
             </p>
           </>
         ) : (
