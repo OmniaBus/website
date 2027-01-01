@@ -93,7 +93,11 @@ downloads the real files from GitHub and verifies their sha256.
 Cloudflare Pages builds `main` directly: build command `npm run build`, output directory `dist`,
 `NODE_VERSION=22.23.5`. Security headers are in `public/_headers`. A daily rebuild is triggered by
 `.github/workflows/scheduled-rebuild.yml` (for the changelog and docs) through the deploy hook in the secret
-`CF_PAGES_DEPLOY_HOOK` (optional; skipped when unset).
+`CF_PAGES_DEPLOY_HOOK` (skipped when unset).
+
+**Needed before the first release of the game:** `/download/` shows the releases that existed when the site was built, so
+without the hook new versions never appear and links to deleted Test builds (the newest 7 are kept) break. After a Stabil
+release run *Actions → Scheduled rebuild → Run workflow* so that it shows at once instead of the next morning.
 
 ## CI
 

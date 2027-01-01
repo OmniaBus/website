@@ -5,16 +5,24 @@ import { githubJson } from './http.mjs';
 const REPO_URL = 'https://github.com/OmniaBus/omniabus/';
 export const PLATFORMS = ['windows-x86_64', 'linux-x86_64', 'macos-universal'];
 
-/** One release as the page needs it, or null if files are missing (never offer half a release). */
+/** Does a file of this version belong to the release? v0.4.0: 0.4.0; test-112: 0.4.0-test.112. */
+const belongs = (tag, version) => (tag.startsWith('v') ? version === tag.slice(1) : version.endsWith(`-test.${tag.slice(5)}`));
+
+/**
+ * One release as the page needs it, or null if files are missing, belong to another release or
+ * differ in their version (never offer half a release).
+ */
 function toRelease(r) {
   const files = {};
   for (const a of Array.isArray(r.assets) ? r.assets : []) {
     const m = /^OmniaBus-(\d+\.\d+\.\d+(?:-test\.\d+)?)-([a-z0-9_-]+)\.(?:zip|tar\.gz)$/.exec(a.name ?? '');
     if (!m || !String(a.browser_download_url).startsWith(`${REPO_URL}releases/download/`)) continue;
+    if (!belongs(r.tag_name, m[1])) continue;
     const sha256 = /^sha256:([0-9a-f]{64})$/.exec(a.digest ?? '')?.[1] ?? null;
     files[m[2]] = { version: m[1], name: a.name, url: a.browser_download_url, size: a.size, sha256 };
   }
   if (![...PLATFORMS, 'source'].every((p) => files[p])) return null;
+  if (new Set(Object.values(files).map((f) => f.version)).size !== 1) return null;
   return { version: files[PLATFORMS[0]].version, publishedAt: r.published_at, page: r.html_url, files };
 }
 

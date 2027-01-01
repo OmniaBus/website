@@ -333,3 +333,16 @@ test('download page: nothing published, foreign links', () => {
   foreign.assets[0].browser_download_url = 'https://evil.example/OmniaBus.zip';
   assert.equal(pickReleases([foreign]).stable, null);
 });
+
+test('download page: files of another version never appear under a release', () => {
+  const leftover = release('v0.4.0', '0.4.0');
+  const old = release('v0.3.0', '0.3.0').assets.find((a) => a.name.includes('linux'));
+  leftover.assets.push(old); // the list order must not matter
+  assert.equal(pickReleases([leftover]).stable.files['linux-x86_64'].version, '0.4.0');
+  leftover.assets = leftover.assets.filter((a) => a === old || !a.name.includes('linux'));
+  assert.equal(pickReleases([leftover]).stable, null);
+  assert.equal(pickReleases([release('test-112', '0.4.0-test.111')]).test, null);
+  const mixed = release('test-112', '0.4.0-test.112');
+  mixed.assets[0] = release('test-112', '0.5.0-test.112').assets[0];
+  assert.equal(pickReleases([mixed]).test, null);
+});
