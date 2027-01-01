@@ -43,6 +43,7 @@ in GitHub Actions (actions/cache) and locally, but **not** between Cloudflare Pa
 | Source | Where | Page |
 |--------|-------|------|
 | Changelog | merged PRs of `OmniaBus/omniabus` and `OmniaBus/importer` via the GitHub REST API (anonymous, or `GITHUB_TOKEN`; ETag cache in `.cache/http/` so repeated builds are free) | `/changelog/`, home |
+| Downloads | newest Stabil and Test release of `OmniaBus/omniabus` via the GitHub REST API (ADR 0021) | `/download/` |
 | Docs | sparse shallow clone of `docs/` from `OmniaBus/omniabus`, rendered with `marked`; raw HTML escaped, links rewritten to site pages or GitHub | `/docs/` |
 | Screenshots | `public/screenshots/` (+ `captions.json`) | home |
 

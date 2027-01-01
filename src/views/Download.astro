@@ -1,0 +1,202 @@
+---
+import Base from '../layouts/Base.astro';
+import DataNotice from '../components/DataNotice.astro';
+import { releases, type Release } from '../lib/data';
+import { formatBytes, formatDate, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+const source = releases();
+const { stable = null, test = null } = source.data ?? {};
+const allReleases = 'https://github.com/OmniaBus/omniabus/releases';
+
+const platforms = [
+  ['windows-x86_64', 'Windows', de ? 'Windows 10 oder neuer, 64 Bit' : 'Windows 10 or newer, 64-bit'],
+  ['linux-x86_64', 'Linux', de ? '64 Bit (x86_64), glibc 2.35 oder neuer' : '64-bit (x86_64), glibc 2.35 or newer'],
+  ['macos-universal', 'macOS', de ? 'Intel und Apple-Prozessoren' : 'Intel and Apple processors'],
+] as const;
+
+const channels: { id: string; title: string; text: string; release: Release | null; none: string }[] = [
+  {
+    id: 'stable',
+    title: 'Stabil',
+    text: de ? 'Fertige Versionen zum Spielen.' : 'Finished versions for playing (“Stabil” is German for stable).',
+    release: stable,
+    none: de ? 'Es gibt noch keine stabile Version.' : 'There is no stable version yet.',
+  },
+  {
+    id: 'test',
+    title: 'Test',
+    text: de
+      ? 'Entsteht jede Nacht aus dem neuesten Stand, wenn es Änderungen gibt. Immer das Neueste, aber es kann Fehler haben.'
+      : 'Built every night from the newest code if there are changes. Always the latest, but it may have bugs.',
+    release: test,
+    none: de ? 'Es gibt noch keinen Test-Build.' : 'There is no Test build yet.',
+  },
+];
+---
+
+<Base lang={lang} title="Download">
+  <h1>Download</h1>
+  <p class="lead">
+    {
+      de
+        ? 'OmniaBus ist kostenlos und quelloffen. Archiv herunterladen, entpacken, starten: Eine Installation ist nicht nötig.'
+        : 'OmniaBus is free and open source. Download the archive, unpack it, start it: nothing to install.'
+    }
+  </p>
+  <DataNotice lang={lang} status={source.status} fetchedAt={source.fetchedAt} />
+
+  {
+    channels.map((c) => (
+      <section aria-labelledby={c.id}>
+        <h2 id={c.id}>
+          {c.title}
+          {c.release && <span class="ver">{c.release.version}</span>}
+        </h2>
+        <p>{c.text}</p>
+        {c.release ? (
+          <>
+            <ul class="packages">
+              {platforms.map(([key, name, needs]) => {
+                const f = c.release!.files[key];
+                return (
+                  <li>
+                    <a class="get" href={f.url}>
+                      {name}
+                    </a>
+                    <span class="meta">
+                      {needs}, {formatBytes(f.size, lang)}
+                    </span>
+                    {f.sha256 && (
+                      <details>
+                        <summary>{de ? 'Prüfsumme (SHA-256)' : 'Checksum (SHA-256)'}</summary>
+                        <code>{f.sha256}</code>
+                      </details>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <p class="meta">
+              {formatDate(c.release.publishedAt, lang)} · <a href={c.release.page}>{de ? 'Was ist neu?' : 'What is new?'}</a> ·{' '}
+              <a href={c.release.files.source.url}>{de ? 'Vollständiger Quelltext' : 'Complete source code'}</a> (
+              {formatBytes(c.release.files.source.size, lang)})
+            </p>
+          </>
+        ) : (
+          <p class="notice">
+            {source.status === 'unavailable'
+              ? de
+                ? 'Die Liste der Versionen konnte nicht geladen werden. Alles liegt auch auf GitHub: '
+                : 'The list of versions could not be loaded. Everything is on GitHub too: '
+              : `${c.none} `}
+            {source.status === 'unavailable' && <a href={allReleases}>{allReleases}</a>}
+          </p>
+        )}
+      </section>
+    ))
+  }
+
+  <section class="prose" aria-labelledby="first-start">
+    <h2 id="first-start">{de ? 'Der erste Start' : 'The first start'}</h2>
+    <p>
+      {
+        de
+          ? 'Windows und macOS warnen vor Programmen, die nicht kostenpflichtig signiert sind. OmniaBus ist ein freies Projekt ohne Einnahmen und hat keine solche Signatur. Wer sichergehen will, vergleicht die Prüfsumme. Den Schutz des Systems bitte nie ganz abschalten: Das ist nicht nötig.'
+          : 'Windows and macOS warn about programs without a paid signature. OmniaBus is a free project without income and has none. If you want to be sure, compare the checksum. Please never switch the protection of your system off altogether: there is no need to.'
+      }
+    </p>
+    <h3 id="windows">Windows</h3>
+    <ol>
+      <li>{de ? 'Das ganze Archiv entpacken: Rechtsklick, „Alle extrahieren“.' : 'Unpack the whole archive: right-click, “Extract All”.'}</li>
+      <li>{de ? 'Im Ordner OmniaBus die Datei OmniaBus.exe starten.' : 'Start OmniaBus.exe in the folder OmniaBus.'}</li>
+      <li>
+        {
+          de
+            ? 'Erscheint „Der Computer wurde durch Windows geschützt“: auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“ klicken.'
+            : 'If “Windows protected your PC” appears: click “More info”, then “Run anyway”.'
+        }
+      </li>
+    </ol>
+    <p>
+      {
+        de
+          ? 'Ist „Smart App Control“ eingeschaltet, kann Windows den Start ohne einen solchen Knopf verweigern. Dann läuft OmniaBus auf diesem Computer derzeit nicht.'
+          : 'With “Smart App Control” switched on, Windows may refuse without such a button. Then OmniaBus does not run on this computer at the moment.'
+      }
+    </p>
+    <h3 id="macos">macOS</h3>
+    <ol>
+      <li>{de ? 'Das Archiv entpacken und OmniaBus in den Ordner „Programme“ ziehen.' : 'Unpack the archive and move OmniaBus to the Applications folder.'}</li>
+      <li>{de ? 'OmniaBus starten. macOS verweigert den ersten Start; die Meldung schließen.' : 'Start OmniaBus. macOS refuses the first start; close the message.'}</li>
+      <li>
+        {
+          de
+            ? '„Systemeinstellungen“ → „Datenschutz & Sicherheit“ öffnen und weiter unten bei OmniaBus auf „Dennoch öffnen“ klicken.'
+            : 'Open System Settings → Privacy & Security and, further down, click “Open Anyway” next to OmniaBus.'
+        }
+      </li>
+    </ol>
+    <h3 id="linux">Linux</h3>
+    <ol>
+      <li>{de ? 'Das Archiv entpacken.' : 'Unpack the archive.'}</li>
+      <li>{de ? 'Im Ordner OmniaBus die Datei OmniaBus starten.' : 'Start the file OmniaBus in the folder OmniaBus.'}</li>
+    </ol>
+    <p>
+      {
+        de
+          ? 'Beim ersten Start lädt das Spiel die Kartendaten und braucht dafür eine Internetverbindung.'
+          : 'On the first start the game downloads the map data and needs an internet connection.'
+      }
+    </p>
+
+    <h2 id="update">{de ? 'Eine neue Version holen' : 'Getting a new version'}</h2>
+    <p>
+      {
+        de
+          ? 'Das Spiel sagt im Hauptmenü, wenn es eine neue Version gibt. Neues Archiv herunterladen und entpacken, den alten Ordner löschen. Einstellungen, Mods und Kartendaten liegen im Benutzerordner und bleiben erhalten.'
+          : 'The main menu of the game tells you when there is a new version. Download and unpack the new archive, delete the old folder. Settings, mods and map data are kept in your user directory and stay.'
+      }
+    </p>
+    <p>
+      <a href={allReleases}>{de ? 'Alle Versionen auf GitHub' : 'All versions on GitHub'}</a>
+    </p>
+  </section>
+</Base>
+
+<style>
+  .ver {
+    margin-left: 0.6rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .meta {
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+  .packages {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem 2rem;
+  }
+  .packages li {
+    border-top: 4px solid var(--stop-green);
+    padding-top: 0.6rem;
+  }
+  .packages .get {
+    display: block;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .packages code {
+    overflow-wrap: anywhere;
+    font-size: 0.8rem;
+  }
+</style>

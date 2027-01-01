@@ -14,6 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fetchChangelog } from './lib/changelog.mjs';
 import { cloneDocs, renderDocsDir } from './lib/docs.mjs';
+import { fetchReleases } from './lib/releases.mjs';
 import { collectScreenshots } from './lib/screenshots.mjs';
 import { readCached, runSource, writeData } from './lib/source.mjs';
 
@@ -39,6 +40,7 @@ async function main() {
       },
       opts,
     ),
+    runSource('releases', () => fetchReleases({ cacheDir: httpCache }), opts),
     runSource('docs', async () => {
       const dir = path.join(cacheDir, 'omniabus');
       const commit = await cloneDocs(dir);

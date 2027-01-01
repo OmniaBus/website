@@ -165,9 +165,12 @@ const audiences = de
     <p>
       {
         de
-          ? 'Fertige Downloads gibt es noch nicht. Wer mag, baut das Spiel selbst: Godot 4.7, Python mit SCons, ein C++-Compiler und git-lfs genügen. Beim ersten Start lädt das Spiel den Kartenstand; danach unter „Fahren“ eine Linie wählen, etwa die 38 in Linz.'
-          : 'There are no ready-made downloads yet. If you like, build the game yourself: Godot 4.7, Python with SCons, a C++ compiler and git-lfs are enough. On the first start the game fetches the map status; then pick a line under “Fahren” (drive), for example line 38 in Linz.'
+          ? 'Pakete für Windows, Linux und macOS gibt es auf der Download-Seite, sobald die ersten fertig sind. Wer mag, baut das Spiel selbst: Godot 4.7, Python mit SCons, ein C++-Compiler und git-lfs genügen. Beim ersten Start lädt das Spiel den Kartenstand; danach unter „Fahren“ eine Linie wählen, etwa die 38 in Linz.'
+          : 'Packages for Windows, Linux and macOS are on the download page as soon as the first ones are ready. If you like, build the game yourself: Godot 4.7, Python with SCons, a C++ compiler and git-lfs are enough. On the first start the game fetches the map status; then pick a line under “Fahren” (drive), for example line 38 in Linz.'
       }
+    </p>
+    <p>
+      <a href={localePath(lang, '/download/')}>{de ? 'Zur Download-Seite' : 'To the download page'}</a>
     </p>
     <p>
       <a href="https://github.com/OmniaBus/omniabus#building">{de ? 'Bauanleitung im Repository' : 'Build instructions in the repository'}</a>
