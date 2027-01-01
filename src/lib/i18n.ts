@@ -17,7 +17,7 @@ export const ui = {
     siteDescription:
       'OmniaBus – ein moderner Open-Source-Bussimulator mit einer einzigen Weltkarte aus offenen Daten.',
     skip: 'Zum Inhalt springen',
-    nav: { home: 'Start', roadmap: 'Roadmap', changelog: 'Änderungen', docs: 'Doku', mods: 'Mods', map: 'Karte', licenses: 'Lizenzen' },
+    nav: { home: 'Start', download: 'Download', roadmap: 'Roadmap', changelog: 'Änderungen', docs: 'Doku', mods: 'Mods', map: 'Karte', licenses: 'Lizenzen' },
     navLabel: 'Hauptnavigation',
     switchLang: 'English',
     switchLangLabel: 'Switch to English',
@@ -32,7 +32,7 @@ export const ui = {
   en: {
     siteDescription: 'OmniaBus – a modern open-source bus simulator with one single world map built from open data.',
     skip: 'Skip to content',
-    nav: { home: 'Home', roadmap: 'Roadmap', changelog: 'Changelog', docs: 'Docs', mods: 'Mods', map: 'Map', licenses: 'Licences' },
+    nav: { home: 'Home', download: 'Download', roadmap: 'Roadmap', changelog: 'Changelog', docs: 'Docs', mods: 'Mods', map: 'Map', licenses: 'Licences' },
     navLabel: 'Main navigation',
     switchLang: 'Deutsch',
     switchLangLabel: 'Auf Deutsch wechseln',

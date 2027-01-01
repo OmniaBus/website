@@ -32,6 +32,21 @@ export interface Doc {
   source: string;
 }
 
+export interface ReleaseFile {
+  name: string;
+  url: string;
+  size: number;
+  sha256: string | null;
+}
+
+export interface Release {
+  version: string;
+  publishedAt: string;
+  page: string;
+  /** windows-x86_64, linux-x86_64, macos-universal, source */
+  files: Record<string, ReleaseFile>;
+}
+
 const cache = new Map<string, Source<unknown>>();
 
 export function load<T>(name: string): Source<T> {
@@ -48,6 +63,7 @@ export function load<T>(name: string): Source<T> {
 }
 
 export const changelog = () => load<ChangelogEntry[]>('changelog');
+export const releases = () => load<{ stable: Release | null; test: Release | null }>('releases');
 export const docs = () => load<{ commit: string; docs: Doc[] }>('docs');
 export const screenshots = () => load<{ file: string; caption: { de: string; en: string } }[]>('screenshots');
 export const build = () => load<{ builtAt: string }>('build');

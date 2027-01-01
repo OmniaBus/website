@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { fetchChangelog, mergeChangelog, toChangelogEntries } from '../lib/changelog.mjs';
 import { renderDoc, rewriteHref, slugFor } from '../lib/docs.mjs';
 import { fetchBytes, githubJson, sha256Hex } from '../lib/http.mjs';
+import { pickReleases } from '../lib/releases.mjs';
 import { captionFromFile, collectScreenshots, parseLfsPointer } from '../lib/screenshots.mjs';
 import { runSource } from '../lib/source.mjs';
 
@@ -290,4 +291,58 @@ test('changelog keeps one repo when the other fails, fails when both do', async 
   assert.deepEqual(withCache.map((e) => `${e.repo}#${e.number}`), ['OmniaBus/omniabus#1', 'OmniaBus/importer#7'], 'failed repo keeps its cached entries');
   failAll = true;
   await assert.rejects(fetchChangelog({ log: () => {} }), /HTTP 502/);
+});
+
+const release = (tag, version, extra = {}) => ({
+  tag_name: tag,
+  draft: false,
+  prerelease: tag.startsWith('test-'),
+  published_at: '2027-01-10T02:40:00Z',
+  html_url: `https://github.com/OmniaBus/omniabus/releases/tag/${tag}`,
+  assets: ['windows-x86_64.zip', 'linux-x86_64.zip', 'macos-universal.zip', 'source.tar.gz'].map((n) => ({
+    name: `OmniaBus-${version}-${n}`,
+    size: 5,
+    digest: `sha256:${sha}`,
+    browser_download_url: `https://github.com/OmniaBus/omniabus/releases/download/${tag}/OmniaBus-${version}-${n}`,
+  })),
+  ...extra,
+});
+
+test('download page: newest complete release per channel', () => {
+  const broken = release('test-120', '0.4.0-test.120');
+  broken.assets.pop();
+  const picked = pickReleases([
+    release('test-99', '0.4.0-test.99'),
+    release('test-112', '0.4.0-test.112'),
+    broken,
+    release('test-130', '0.4.0-test.130', { draft: true }),
+    release('v0.3.0', '0.3.0'),
+    release('v0.4.0', '0.4.0', { published_at: '2027-02-01T00:00:00Z' }),
+    release('v0.5.0-rc1', '0.5.0', { published_at: '2027-03-01T00:00:00Z' }),
+  ]);
+  assert.equal(picked.test.version, '0.4.0-test.112');
+  assert.equal(picked.stable.version, '0.4.0');
+  assert.deepEqual(Object.keys(picked.stable.files), ['windows-x86_64', 'linux-x86_64', 'macos-universal', 'source']);
+  assert.equal(picked.test.files['linux-x86_64'].sha256, sha);
+});
+
+test('download page: nothing published, foreign links', () => {
+  assert.deepEqual(pickReleases([]), { stable: null, test: null });
+  assert.deepEqual(pickReleases({ message: 'rate limited' }), { stable: null, test: null });
+  const foreign = release('v0.4.0', '0.4.0');
+  foreign.assets[0].browser_download_url = 'https://evil.example/OmniaBus.zip';
+  assert.equal(pickReleases([foreign]).stable, null);
+});
+
+test('download page: files of another version never appear under a release', () => {
+  const leftover = release('v0.4.0', '0.4.0');
+  const old = release('v0.3.0', '0.3.0').assets.find((a) => a.name.includes('linux'));
+  leftover.assets.push(old); // the list order must not matter
+  assert.equal(pickReleases([leftover]).stable.files['linux-x86_64'].version, '0.4.0');
+  leftover.assets = leftover.assets.filter((a) => a === old || !a.name.includes('linux'));
+  assert.equal(pickReleases([leftover]).stable, null);
+  assert.equal(pickReleases([release('test-112', '0.4.0-test.111')]).test, null);
+  const mixed = release('test-112', '0.4.0-test.112');
+  mixed.assets[0] = release('test-112', '0.5.0-test.112').assets[0];
+  assert.equal(pickReleases([mixed]).test, null);
 });
