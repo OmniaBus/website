@@ -17,7 +17,7 @@ const allReleases = 'https://github.com/OmniaBus/omniabus/releases';
 const platforms = [
   ['windows-x86_64', 'Windows', de ? 'Windows 10 oder neuer, 64 Bit' : 'Windows 10 or newer, 64-bit'],
   ['linux-x86_64', 'Linux', de ? '64 Bit (x86_64), glibc 2.35 oder neuer' : '64-bit (x86_64), glibc 2.35 or newer'],
-  ['macos-universal', 'macOS', de ? 'macOS 10.15 oder neuer (Apple-Prozessoren: 11)' : 'macOS 10.15 or newer (Apple processors: 11)'],
+  ['macos-universal', 'macOS', de ? 'macOS 11 oder neuer' : 'macOS 11 or newer'],
 ] as const;
 
 const channels: { id: string; title: string; text: string; release: Release | null; none: string }[] = [
